@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>3D 立体闪卡拆包方案 · Booster Pack Kit</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/three.module.min.js",
+      "three/addons/": "/vendor/three-addons/"
+    }
+  }
+  </script>
+</head>
+<body class="theme-yugioh">
+  <!-- Minimal Dark Studio Stage Backdrop -->
+  <div class="studio-bg" aria-hidden="true"></div>
+
+  <!-- Layer 1 (z:4): Ambient Particles + Tear Slit Energy Leak + Backdrop Rays -->
+  <canvas id="rainbowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Minimal Studio Top Bar (Pack Archetype Switch + Edition Indicator + Payout Balance + Tools) -->
+  <header class="studio-corner-bar chrome-ui">
+    <div class="corner-left">
+      <div class="flagship-switch" role="group" aria-label="拆包外观与特效方案切换">
+        <button class="flagship-pill active" id="btnPresetDuel" data-preset="duel" type="button">⚡ 雷击召唤</button>
+        <button class="flagship-pill" id="btnPresetVoxel" data-preset="voxel" type="button">🧊 体素重组</button>
+      </div>
+
+      <div class="edition-badge studio-chip minimal-chip" id="editionBadge" title="点击左右箭头切换本方案 3 款卡包封面">
+        <span class="chip-dot" id="editionDot"></span>
+        <span id="editionLabel">青眼传说 · 1/3</span>
+      </div>
+    </div>
+
+    <div class="corner-right">
+      <div class="balance-capsule" id="balanceCapsule" title="光柱换币测试余额">
+        <span class="bal-coin">🪙</span>
+        <strong id="balanceAmount">120.00</strong>
+      </div>
+
+      <div class="tools-menu-wrap">
+        <button class="studio-chip icon-only minimal-chip" id="btnToolsToggle" type="button" aria-expanded="false" title="拆包模式与演示工具">⋯</button>
+        <div class="tools-popover" id="toolsPopover" hidden>
+          <button class="tools-opt" id="btnDemoDirector" type="button">
+            <span>🎬 一键演示</span><small>D</small>
+          </button>
+          <button class="tools-opt" id="btnRevealMode" type="button" aria-pressed="true">
+            <span>◈ 出卡模式</span><strong id="revealModeLabel">叠牌偷看</strong>
+          </button>
+          <button class="tools-opt" id="btnFlipMode" type="button" aria-pressed="true">
+            <span>✦ 扇形翻牌</span><strong id="flipModeLabel">自动连翻</strong>
+          </button>
+          <button class="tools-opt" id="btnCleanMode" type="button" aria-pressed="false">
+            <span>◌ 纯净录屏</span><small>H</small>
+          </button>
+          <button class="tools-opt" id="btnSound" type="button" aria-pressed="true">
+            <span>🔊 音效开关</span>
+            <span class="sound-state-wrap">
+              <svg id="icoSoundOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+              <svg id="icoSoundOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" hidden><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sealed Pack Edition Carousel Arrows -->
+  <button class="pack-carousel-arrow left chrome-ui" id="btnPackPrev" type="button" aria-label="切换上一款卡包外观">‹</button>
+  <button class="pack-carousel-arrow right chrome-ui" id="btnPackNext" type="button" aria-label="切换下一款卡包外观">›</button>
+
+  <!-- Layer 2 (z:12 -> z:20): Classic 5-Card Fan Spread Stage -->
+  <main class="cards-layer" id="cardsLayer" aria-label="拆出的 5 张 3D 立体闪卡">
+    <div class="card-slot face-down" data-slot="0">
+      <div class="card-frame">
+        <div class="card-pillar" aria-hidden="true"></div>
+        <div class="card-aura" aria-hidden="true"></div>
+        <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <div class="card-flip-flash" aria-hidden="true"></div>
+      </div>
+      <div class="card-caption">
+        <span class="cap-rarity"></span>
+        <strong class="cap-name"></strong>
+        <span class="cap-craft"></span>
+      </div>
+    </div>
+
+    <div class="card-slot face-down" data-slot="1">
+      <div class="card-frame">
+        <div class="card-pillar" aria-hidden="true"></div>
+        <div class="card-aura" aria-hidden="true"></div>
+        <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <div class="card-flip-flash" aria-hidden="true"></div>
+      </div>
+      <div class="card-caption">
+        <span class="cap-rarity"></span>
+        <strong class="cap-name"></strong>
+        <span class="cap-craft"></span>
+      </div>
+    </div>
+
+    <div class="card-slot face-down" data-slot="2">
+      <div class="card-frame">
+        <div class="card-pillar" aria-hidden="true"></div>
+        <div class="card-aura" aria-hidden="true"></div>
+        <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <div class="card-flip-flash" aria-hidden="true"></div>
+      </div>
+      <div class="card-caption">
+        <span class="cap-rarity"></span>
+        <strong class="cap-name"></strong>
+        <span class="cap-craft"></span>
+      </div>
+    </div>
+
+    <div class="card-slot face-down" data-slot="3">
+      <div class="card-frame">
+        <div class="card-pillar" aria-hidden="true"></div>
+        <div class="card-aura" aria-hidden="true"></div>
+        <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <div class="card-flip-flash" aria-hidden="true"></div>
+      </div>
+      <div class="card-caption">
+        <span class="cap-rarity"></span>
+        <strong class="cap-name"></strong>
+        <span class="cap-craft"></span>
+      </div>
+    </div>
+
+    <div class="card-slot face-down" data-slot="4">
+      <div class="card-frame">
+        <div class="card-pillar" aria-hidden="true"></div>
+        <div class="card-aura" aria-hidden="true"></div>
+        <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <div class="card-flip-flash" aria-hidden="true"></div>
+      </div>
+      <div class="card-caption">
+        <span class="cap-rarity"></span>
+        <strong class="cap-name"></strong>
+        <span class="cap-craft"></span>
+      </div>
+    </div>
+  </main>
+
+  <!-- Layer 3 (z:18): Three.js 3D PBR Booster Pack + Selective HDR Bloom + Rip Archetype VFX -->
+  <canvas id="packCanvas" aria-label="按住卡包顶部向右撕开 · 拖拽包身360°旋转赏包"></canvas>
+
+  <!-- Layer 3b (z:22): 3D Stack-to-Swipe Stage (逐张切牌 + 侧边偷看 + 假动作升阶 + 3D评级砖/光柱换币) -->
+  <section class="stack-stage" id="stackStage" hidden aria-label="逐张拆卡叠牌舞台">
+    <div class="stack-progress-pill chrome-ui" id="stackProgressPill">
+      <span id="stackCounter">CARD 1 / 5</span>
+      <span class="stack-sep">·</span>
+      <span id="stackSubHint">向左/右滑动切下张 · 慢拖可偷看下张闪卡金属边色</span>
+    </div>
+
+    <div class="stack-deck-anchor" id="stackDeckAnchor">
+      <div class="stack-depth-layer d3" id="stackDepth3" aria-hidden="true"></div>
+      <div class="stack-depth-layer d2" id="stackDepth2" aria-hidden="true"></div>
+      <div class="stack-under-peek" id="stackUnderPeek" aria-hidden="true">
+        <div class="peek-edge-glow" id="stackPeekGlow"></div>
+        <span class="peek-label" id="stackPeekLabel"></span>
+      </div>
+
+      <div class="stack-active-wrap" id="stackActiveWrap">
+        <div class="stack-card-halo" id="stackCardHalo" aria-hidden="true"></div>
+        <div class="stack-fakeout-rim" id="stackFakeoutRim" hidden aria-hidden="true"></div>
+        <div class="grade-laser-line" id="stackGradeLaser" hidden aria-hidden="true"></div>
+        <relight-card
+          id="stackRelightCard"
+          depth="0.090"
+          normal-scale="1.40"
+          light-intensity="1.12"
+          metallic="0.88"
+          shadow="0.64"
+          foil="0.94"
+          foil-mode="qcsr"
+          frame-break="1"
+          tilt-max="30"
+        ></relight-card>
+      </div>
+    </div>
+
+    <div class="stack-meta-bar" id="stackMetaBar">
+      <div class="stack-meta-badges">
+        <span class="rarity-badge" id="stackRarity">SP</span>
+        <strong class="stack-card-name" id="stackCardName">青眼白龙</strong>
+        <span class="hero-craft-pill" id="stackCraft">25th 彩钻</span>
+        <span class="fakeout-tag" id="stackFakeoutTag" hidden>⚡ 假动作升阶!</span>
+      </div>
+      <div class="stack-grade-subbar" id="stackGradeSubbar" hidden>
+        <span>CENTERING <strong>10</strong></span>
+        <span>CORNERS <strong>10</strong></span>
+        <span>EDGES <strong>9.5</strong></span>
+        <span>SURFACE <strong>10</strong></span>
+        <span class="grade-final">GEM MT 10</span>
+      </div>
+    </div>
+
+    <div class="stack-action-dock chrome-ui" id="stackActionDock">
+      <button class="reopen-pill wish-again" id="btnStackNext" type="button">✦ 下一张 (NEXT CARD) →</button>
+      <button class="reopen-pill grade-cta" id="btnStackGrade" type="button" hidden>🏆 3D 评级装砖 (GEM MT 10)</button>
+      <button class="reopen-pill sell-cta" id="btnStackSell" type="button" hidden>🪙 光柱换币 <span id="stackSellPrice">+48.00</span></button>
+      <button class="reopen-pill showcase-cta" id="btnStackToFan" type="button" hidden>⊞ 五连全景</button>
+      <button class="reopen-pill wish-again" id="btnStackReopen" type="button" hidden>✦ 再拆一包</button>
+    </div>
+  </section>
+
+  <!-- Layer 4 (z:26): Foreground Burst Sparks & Shockwave Rings -->
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- Quiet Stage Hint -->
+  <div class="stage-hint chrome-ui" id="stageHint">✦ 按住顶部封口向右撕开召唤雷击 · 拖拽包身可 360° 赏包 ✦</div>
+
+  <!-- Bottom Action Bar (Fan Mode) -->
+  <div class="bottom-action chrome-ui" id="bottomAction" hidden>
+    <div class="godpack-tag" id="godPackTag" hidden>✦ 天降神包 · 全员高阶镀膜 ✦</div>
+    <div class="bottom-btn-row">
+      <button class="reopen-pill flip-all" id="btnFlipAll" type="button" hidden>✦ 全部翻开</button>
+      <button class="reopen-pill showcase-cta" id="btnOpenShowcase" type="button" hidden>✦ 单卡 3D 特写</button>
+      <button class="reopen-pill wish-again" id="btnOpenAnother" type="button" hidden>✦ 再拆一包 · 千年决斗</button>
+    </div>
+  </div>
+
+  <!-- Single-Card 3D Showcase Stage -->
+  <section class="hero-showcase" id="heroShowcase" hidden aria-label="单卡 3D 立体特写展示">
+    <div class="hero-top-bar chrome-ui">
+      <button class="studio-chip minimal-chip" id="btnHeroBack" type="button">← 返回五连</button>
+      <div class="hero-dots" id="heroDots" aria-label="切换本包 5 张闪卡"></div>
+      <div style="width: 92px;" aria-hidden="true"></div>
+    </div>
+
+    <div class="hero-stage">
+      <button class="hero-nav-btn chrome-ui" id="btnHeroPrev" type="button" aria-label="上一张卡">‹</button>
+
+      <div class="hero-center-grid">
+        <div class="hero-card-wrap" id="heroCardWrap">
+          <div class="hero-card-halo" id="heroCardHalo" aria-hidden="true"></div>
+          <relight-card
+            id="heroRelightCard"
+            depth="0.090"
+            normal-scale="1.40"
+            light-intensity="1.12"
+            metallic="0.88"
+            shadow="0.64"
+            foil="0.94"
+            foil-mode="qcsr"
+            tilt-max="32"
+          ></relight-card>
+        </div>
+
+        <div class="hero-editorial">
+          <div class="hero-badges">
+            <span class="rarity-badge" id="heroRarity">SP</span>
+            <span class="hero-craft-pill" id="heroCraft">25th 彩钻</span>
+          </div>
+          <h1 class="hero-name" id="heroName">青眼白龙</h1>
+          <div class="hero-en" id="heroSub">BLUE-EYES WHITE DRAGON · 光属性 · 龙族 · LV.8</div>
+          <p class="hero-chant" id="heroChant"></p>
+          <div class="hero-live-pill" id="heroLiveMode">✦ 实时 3D 裸眼视差与物理重光照</div>
+          <div class="hero-tech-spec">BOOSTER PACK KIT · PBR 3D PACK · 2×2 G-BUFFER · POM 3D</div>
+        </div>
+      </div>
+
+      <button class="hero-nav-btn chrome-ui" id="btnHeroNext" type="button" aria-label="下一张卡">›</button>
+    </div>
+
+    <div class="hero-dock chrome-ui">
+      <button class="hero-dock-btn" id="btnHeroFlip" type="button">↻ 360° 翻背</button>
+      <button class="hero-dock-btn" id="btnHeroFrame" type="button" aria-pressed="true">❖ 卡框排版</button>
+      <button class="hero-dock-btn" id="btnHeroSlab" type="button" aria-pressed="false">🏆 3D 评级砖</button>
+      <button class="hero-dock-btn" id="btnHeroSplit" type="button" aria-pressed="false">◐ 2D∣3D 对比</button>
+      <button class="hero-dock-btn" id="btnHeroClay" type="button" aria-pressed="false">🗿 白模浮雕</button>
+      <button class="hero-dock-btn" id="btnHeroCycleFoil" type="button">✦ 切换镀膜</button>
+      <button class="hero-dock-btn accent" id="btnHeroAutoShow" type="button">🎬 3D 展示秀</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./src/engine/relight-card.js"></script>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

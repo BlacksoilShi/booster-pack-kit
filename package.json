@@ -1,0 +1,14 @@
+{
+  "name": "booster-pack-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone 3D PBR Booster Pack Opening Kit — Foil Package Appearance, Pluggable 3D Rip VFX Archetypes, Stack-to-Swipe & 3D Relight Card Reveal (Yu-Gi-Oh! 5-Card Base Set).",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  }
+}
