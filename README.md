@@ -1,6 +1,9 @@
 # Booster Pack Kit · 3D 立体闪卡拆包方案
 
-专注「**卡包外观 + 撕包交互 + 拆包爆发特效 + 出卡仪式感**」的独立前端拆包方案仓库（零构建、纯 ES Modules + Three.js + WebGL）。内置 5 张游戏王 2×2 G-Buffer 基础演示卡，开箱即用，方便直接复用或替换接入你自己的卡包美术与卡牌资产。
+专注「**卡包外观 + 撕包交互 + 拆包爆发特效 + 出卡仪式感**」的独立前端拆包方案仓库（零构建、纯 ES Modules + Three.js + WebGL）。内置 5 张游戏王 2×2 G-Buffer 基础演示卡与「3D 立体 / 纯 2D 平面」实时切换，开箱即用，方便直接复用或替换接入你自己的卡包美术与卡牌资产。
+
+- **在线互动展示（Potebo）**：https://potebo.com/skills/booster-pack-kit/
+- **全屏直达试玩**：https://potebo.com/play/booster-pack-kit/
 
 ---
 
