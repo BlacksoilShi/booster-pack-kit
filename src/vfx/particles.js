@@ -780,17 +780,21 @@ export class StudioFX {
         const col = pal[it.colorIdx % pal.length];
 
         if (ca.mode === 'pixel_cubes') {
-          // Isometric shaded floating 3D pixel cube!
+          // Crisp solid-faceted floating 3D pixel cube using source-over so each card's distinct hue stays rich & vivid!
           ctx.save();
+          ctx.globalCompositeOperation = 'source-over';
           ctx.translate(px, py);
           ctx.rotate(it.rot);
-          ctx.globalAlpha = 0.45 + 0.50 * pulse;
-          const s = it.size;
+          ctx.globalAlpha = 0.62 + 0.36 * pulse;
+          const s = it.size * 1.12;
           ctx.fillStyle = col;
           ctx.fillRect(-s * 0.5, -s * 0.5, s, s);
-          ctx.fillStyle = 'rgba(255,255,255,0.55)';
-          ctx.fillRect(-s * 0.5, -s * 0.5, s, s * 0.34);
-          ctx.strokeStyle = 'rgba(255,255,255,0.68)';
+          // Top specular facet + bottom shadow edge for crisp physical voxel block depth
+          ctx.fillStyle = 'rgba(255,255,255,0.38)';
+          ctx.fillRect(-s * 0.5, -s * 0.5, s, s * 0.28);
+          ctx.fillStyle = 'rgba(0,0,0,0.28)';
+          ctx.fillRect(-s * 0.5, s * 0.24, s, s * 0.26);
+          ctx.strokeStyle = 'rgba(255,255,255,0.52)';
           ctx.lineWidth = 1;
           ctx.strokeRect(-s * 0.5, -s * 0.5, s, s);
           ctx.restore();

@@ -535,9 +535,10 @@ export class Pack3DStage {
   /**
    * Spawn a fresh booster pack with optional weighted Carousel slide-in (`slideDir = -1 | 0 | 1`).
    */
-  spawnPack(themeConfig, wishColor = '#ffd466', { slideDir = 0 } = {}) {
+  spawnPack(themeConfig, wishColor = '#ffd466', { slideDir = 0, cardPalette = null } = {}) {
     this.theme = themeConfig;
     this.wishColor = wishColor;
+    this.cardPalette = cardPalette;
     this.energyGlow = 0;
     this._hovering = false;
     this._inspectSpinning = false;
@@ -670,6 +671,7 @@ export class Pack3DStage {
           dirX: swipeDir >= 0 ? 1 : -1,
           tierColor: this.wishColor,
           isPixel: this.theme?.style === 'pixel',
+          cardPalette: this.cardPalette,
         });
       }
 
@@ -699,6 +701,8 @@ export class Pack3DStage {
     archetype = null,
     maxRank = 3,
     targetCardImg = null,
+    targetCardPalette = null,
+    targetCardEmissive = null,
     silhouetteImg = null,
     onVoxelConverged = null,
     onArchetypeReveal = null,
@@ -751,22 +755,25 @@ export class Pack3DStage {
       age: 0,
     };
 
-    // Burst 3D tear debris along full top opening!
+    // Burst 3D tear debris along full top opening (colored by the card inside!)
     for (let k = 0; k < 5; k++) {
       this.vfx.emitTearDebris((k - 2) * 0.42, seamY(0.5), 0.24, {
         count: useArch === 'pixel' ? 12 : 8,
         dirX: (k - 2) * 0.5,
         tierColor: this.wishColor,
         isPixel: useArch === 'pixel',
+        cardPalette: targetCardPalette || this.cardPalette,
       });
     }
 
     if (useArch === 'pixel') {
-      // ARCHETYPE B: Pack shatters into 352 3D voxels & rebuilds into the card!
+      // ARCHETYPE B: Pack shatters into 352 3D card-authentic voxels & rebuilds into the card!
       this.mode = 'hidden';
       this.bodyGroup.visible = false;
       this.vfx.triggerVoxelRebuild(this.skin.albedoCanvas, targetCardImg, {
         onConverged: onVoxelConverged,
+        cardPalette: targetCardPalette || this.cardPalette,
+        cardEmissive: targetCardEmissive,
       });
       return;
     }
@@ -835,6 +842,10 @@ export class Pack3DStage {
     this.pose.targetRotX = 0.14;
     this.pose.targetRotY = 0;
     this.pose.targetRotZ = 0;
+  }
+
+  emitCardVoxelBurst(cardPalette, count = 24) {
+    this.vfx.emitCardVoxelBurst(cardPalette, count);
   }
 
   /** Trigger optical impact punch + camera shake (reused for Fake-out Upgrade shatter & Graded Slab slam!) */

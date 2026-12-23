@@ -320,17 +320,13 @@ export class RipVfxEngine {
     this._tearCursor = 0;
   }
 
-  emitTearDebris(worldX, worldY, worldZ, { count = 6, dirX = 1, tierColor = '#ffd866', isPixel = false } = {}) {
+  emitTearDebris(worldX, worldY, worldZ, { count = 6, dirX = 1, tierColor = '#ffd866', isPixel = false, cardPalette = null } = {}) {
     const baseCol = new THREE.Color(tierColor);
-    const palette = isPixel
-      ? [
-          new THREE.Color('#66f0ff'),
-          new THREE.Color('#b072ff'),
-          new THREE.Color('#ffe866'),
-          new THREE.Color('#ff72c6'),
-          new THREE.Color('#ffffff'),
-        ]
-      : [baseCol, new THREE.Color('#ffffff'), new THREE.Color('#ffd870'), new THREE.Color('#7ce4ff')];
+    const palette = Array.isArray(cardPalette) && cardPalette.length
+      ? cardPalette.map((hex) => new THREE.Color(hex))
+      : isPixel
+        ? [baseCol, new THREE.Color('#dcecff'), new THREE.Color('#ffe494'), new THREE.Color('#ffffff')]
+        : [baseCol, new THREE.Color('#ffffff'), new THREE.Color('#ffd870'), new THREE.Color('#e8effa')];
 
     for (let i = 0; i < count; i++) {
       const p = this._tearPool[this._tearCursor];
@@ -364,6 +360,40 @@ export class RipVfxEngine {
     }
   }
 
+  /** Burst card-colored 3D voxel cubes around the center stage when cycling cards in Voxel mode */
+  emitCardVoxelBurst(cardPalette = ['#dcecff', '#48b8ff', '#ffe494'], count = 26) {
+    const colors = (Array.isArray(cardPalette) && cardPalette.length ? cardPalette : ['#dcecff', '#ffe494'])
+      .map((hex) => new THREE.Color(hex));
+    for (let i = 0; i < count; i++) {
+      const p = this._tearPool[this._tearCursor];
+      this._tearCursor = (this._tearCursor + 1) % this._maxTearP;
+      const c = colors[i % colors.length];
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+      const rx = Math.cos(ang);
+      const ry = Math.sin(ang);
+      p.active = true;
+      p.x = rx * (0.72 + Math.random() * 0.35);
+      p.y = ry * (1.05 + Math.random() * 0.45);
+      p.z = 0.25 + Math.random() * 0.35;
+      p.vx = rx * (1.1 + Math.random() * 1.45);
+      p.vy = ry * (1.1 + Math.random() * 1.35) + 0.45;
+      p.vz = 0.6 + Math.random() * 1.4;
+      p.rx = Math.random() * 6.28;
+      p.ry = Math.random() * 6.28;
+      p.rz = Math.random() * 6.28;
+      p.vrx = (Math.random() - 0.5) * 8;
+      p.vry = (Math.random() - 0.5) * 8;
+      p.vrz = (Math.random() - 0.5) * 8;
+      p.size = 0.85 + Math.random() * 0.95;
+      p.sx = 1; p.sy = 1; p.sz = 1;
+      p.life = 0;
+      p.maxLife = 0.58 + Math.random() * 0.42;
+      p.gravity = 1.15;
+      p.hdr = 1.25;
+      p.r = c.r; p.g = c.g; p.b = c.b;
+    }
+  }
+
   /* ==================== 3. ARCHETYPE A: 16x22 3D VOXEL SHATTER -> REBUILD ==================== */
   _buildVoxelMatrix() {
     this._vCols = 16;
@@ -378,10 +408,10 @@ export class RipVfxEngine {
     const geo = new THREE.BoxGeometry(cellW * 0.88, cellH * 0.88, cellW * 0.88);
     this._voxelMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
-      roughness: 0.24,
-      metalness: 0.28,
-      emissive: new THREE.Color('#162468'),
-      emissiveIntensity: 0.26,
+      roughness: 0.36,
+      metalness: 0.12,
+      emissive: new THREE.Color('#1a2038'),
+      emissiveIntensity: 0.28,
       transparent: true,
       opacity: 1,
     });
@@ -429,26 +459,48 @@ export class RipVfxEngine {
   }
 
   /**
-   * Launch @Ayoubka_-style 3D Voxel Shatter -> Target Card Reconstruction!
-   *  - t = 0.00..0.46: Pack explodes into 352 tumbling 3D cubes sampling the pack cover
-   *  - t = 0.46..1.00: Cubes flip color to target card, converge into crisp plane, hand off to De-Pixelation shader
+   * Launch Card-Aware 3D Voxel Shatter -> Target Card Reconstruction!
+   *  - Dynamically samples BOTH pack cover & target card artwork (`targetImage`) AND adopts
+   *    the target card's own signature palette & emissive tint so every pulled card explodes
+   *    in its own unmistakable chromatic voxels (crimson/orange for Red-Eyes, emerald/violet
+   *    for Dark Magician, scarlet/gold for Slifer, ice-silver/sapphire for Blue-Eyes, etc.)!
    */
-  triggerVoxelRebuild(packCanvas, targetImage, { onConverged = null } = {}) {
+  triggerVoxelRebuild(packCanvas, targetImage, { onConverged = null, cardPalette = null, cardEmissive = '#1a2038' } = {}) {
     const srcGrid = sampleImageGrid(packCanvas, this._vCols, this._vRows);
     const dstGrid = sampleImageGrid(targetImage, this._vCols, this._vRows);
+    const palCols = (Array.isArray(cardPalette) && cardPalette.length ? cardPalette : ['#dcecff', '#ffe494'])
+      .map((hex) => new THREE.Color(hex));
 
-    // Boost saturation of sampled voxel colors so 3D pixel sculpture looks jewel-vivid instead of pale grey!
-    const boostSat = (r, g, b) => {
+    // Dynamically match voxel material emissive tint to THIS card (never fixed blue!)
+    this._voxelMat.emissive.set(cardEmissive || '#1a2038');
+    this._voxelMat.emissiveIntensity = 0.24;
+
+    // Boost chroma while preserving true hue identity (no grey washout, no blue bias!)
+    const boostCardColor = (r, g, b, palCol, tintAmt) => {
       const avg = (r + g + b) / 3;
-      const sr = Math.max(0.04, Math.min(1, avg + (r - avg) * 1.65));
-      const sg = Math.max(0.04, Math.min(1, avg + (g - avg) * 1.65));
-      const sb = Math.max(0.08, Math.min(1, avg + (b - avg) * 1.65));
+      let sr = Math.max(0.03, Math.min(1, avg + (r - avg) * 1.75));
+      let sg = Math.max(0.03, Math.min(1, avg + (g - avg) * 1.75));
+      let sb = Math.max(0.03, Math.min(1, avg + (b - avg) * 1.75));
+      if (palCol && tintAmt > 0) {
+        sr = sr * (1 - tintAmt) + palCol.r * tintAmt;
+        sg = sg * (1 - tintAmt) + palCol.g * tintAmt;
+        sb = sb * (1 - tintAmt) + palCol.b * tintAmt;
+      }
       return [sr, sg, sb];
     };
+
     for (let i = 0; i < this._vCount; i++) {
       const v = this._voxels[i];
-      [v.srcR, v.srcG, v.srcB] = boostSat(srcGrid[i * 3], srcGrid[i * 3 + 1], srcGrid[i * 3 + 2]);
-      [v.dstR, v.dstG, v.dstB] = boostSat(dstGrid[i * 3], dstGrid[i * 3 + 1], dstGrid[i * 3 + 2]);
+      const palCol = palCols[i % palCols.length];
+      // Immediately showcase THIS card's true 16x22 artwork colors + signature voxel palette right on shatter
+      // (only 18% pack-foil shell memory at t=0, transitioning to 100% authentic card mosaic!)
+      const mixR = dstGrid[i * 3] * 0.82 + srcGrid[i * 3] * 0.18;
+      const mixG = dstGrid[i * 3 + 1] * 0.82 + srcGrid[i * 3 + 1] * 0.18;
+      const mixB = dstGrid[i * 3 + 2] * 0.82 + srcGrid[i * 3 + 2] * 0.18;
+      [v.srcR, v.srcG, v.srcB] = boostCardColor(mixR, mixG, mixB, palCol, 0.34);
+      const dstLuma = dstGrid[i * 3] * 0.3 + dstGrid[i * 3 + 1] * 0.59 + dstGrid[i * 3 + 2] * 0.11;
+      const accentBoost = dstLuma > 0.52 ? 0.22 : 0.10;
+      [v.dstR, v.dstG, v.dstB] = boostCardColor(dstGrid[i * 3], dstGrid[i * 3 + 1], dstGrid[i * 3 + 2], palCol, accentBoost);
     }
 
     this._voxelAnim.active = true;
@@ -1282,25 +1334,25 @@ export class RipVfxEngine {
 
         let px, py, pz, rotAmp, sc, colorMix, hdrGlow;
         if (localT < 0.44) {
-          // Beat A: Pack shatters outward into 3D floating cube cloud!
+          // Beat A: Pack shatters outward into 3D floating cube cloud — card colors ignite immediately!
           const p = easeOutExpo(localT / 0.44);
           px = v.bx + (v.ex - v.bx) * p;
           py = v.by + (v.ey - v.by) * p;
           pz = v.ez * p;
           rotAmp = p * 1.1;
           sc = 1.0 + Math.sin(p * Math.PI) * 0.25;
-          colorMix = 0;
-          hdrGlow = 1.0 + p * 0.85;
+          colorMix = Math.min(1, p * 0.72);
+          hdrGlow = 1.04 + p * 0.34;
         } else {
-          // Beat B: Voxels flip color to target card & lock tightly into planar mosaic!
+          // Beat B: Voxels lock 100% onto target card's true 16x22 pixel map & converge cleanly!
           const p = easeInOutCubic((localT - 0.44) / 0.56);
           px = v.ex + (v.tx - v.ex) * p;
           py = v.ey + (v.ty - v.ey) * p;
           pz = v.ez * (1.0 - p);
           rotAmp = (1.0 - p) * 1.1;
           sc = 1.0 + (1.0 - p) * 0.14;
-          colorMix = p;
-          hdrGlow = 1.85 - p * 0.72;
+          colorMix = 0.72 + p * 0.28;
+          hdrGlow = 1.38 - p * 0.30;
         }
 
         _pos.set(px, py, pz);

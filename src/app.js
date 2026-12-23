@@ -546,7 +546,8 @@ function spawnFreshPack({ advanceEdition = false, customSession = null, slideDir
   syncCarouselArrows();
   setStageHint(preset.hint, true);
 
-  pack3d.spawnPack(theme, wishInfo.color, { slideDir });
+  const firstCardPalette = session.pulls[0]?.card?.voxelPalette || null;
+  pack3d.spawnPack(theme, wishInfo.color, { slideDir, cardPalette: firstCardPalette });
 
   // Preload all 5 card G-Buffers, thumbnails & masks for instant zero-hitch reveal
   session.pulls.forEach((pull, idx) => {
@@ -680,6 +681,7 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
     els.stackRelightCard.playDepixelateReveal({ durationMs: 760 });
   }
 
+  const cardVoxelPal = pull.card.voxelPalette || pull.card.fxPalette || ['#ffe278', '#f5f0e2'];
   const rect = els.stackDeckAnchor.getBoundingClientRect();
   if (!willFakeout) {
     if (isPixel) {
@@ -688,8 +690,9 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
         cy: rect.top + rect.height * 0.5,
         cardW: rect.width,
         cardH: rect.height,
-        palette: ['#66f0ff', '#a86cff', '#ffe866', '#ffffff'],
+        palette: cardVoxelPal,
       });
+      if (idx > 0) pack3d.emitCardVoxelBurst(cardVoxelPal, 22);
     } else if (pull.rarityId === 'SSR' || pull.rarityId === 'UR' || pull.rarityId === 'SP') {
       fx.setCardAuraMode('krackle', {
         cx: rect.left + rect.width * 0.5,
@@ -702,7 +705,7 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
       fx.setCardAuraMode('none');
     }
     sound.playCardFlip(pull.rarityId, false);
-    fx.burstCardFlip(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, pull.rarityId, pull.card.fxPalette);
+    fx.burstCardFlip(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, pull.rarityId, cardVoxelPal);
     return;
   }
 
@@ -758,9 +761,10 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
       cardW: r2.width,
       cardH: r2.height,
       palette: isPixel
-        ? ['#66f0ff', '#a86cff', '#ffe866', '#ffffff']
+        ? cardVoxelPal
         : (pull.card.fxPalette || ['#ffe278', '#f5f0e2', '#d8a63c']),
     });
+    if (isPixel) pack3d.emitCardVoxelBurst(cardVoxelPal, 30);
   }, 840);
 }
 
@@ -1076,17 +1080,26 @@ function completeTearAndErupt() {
   if (archetype === 'pixel') {
     state.phase = 'voxel_rebuilding';
     sound.playVoxelRebuild();
-    fx.triggerFlash('#88e8ff', 0.24);
-    pack3d.triggerErupt({
-      archetype: 'pixel',
-      maxRank: session.maxRank,
-      targetCardImg: firstThumbImg,
-      onVoxelConverged: () => {
-        if (state.currentPack !== session) return;
-        if (state.revealMode === 'stack') openStackStage({ depixelateFirst: state.cardMode === '3d' });
-        else launchFanCardsFromCenter(session, { depixelate: state.cardMode === '3d' });
-      },
-    });
+    const targetPal = firstPull.card.voxelPalette || firstPull.card.fxPalette;
+    const targetEmissive = firstPull.card.voxelEmissive || '#1a2038';
+    fx.triggerFlash(firstPull.card.accent || '#88e8ff', 0.22);
+    const launchVoxel = (img) => {
+      if (state.currentPack !== session) return;
+      pack3d.triggerErupt({
+        archetype: 'pixel',
+        maxRank: session.maxRank,
+        targetCardImg: img,
+        targetCardPalette: targetPal,
+        targetCardEmissive: targetEmissive,
+        onVoxelConverged: () => {
+          if (state.currentPack !== session) return;
+          if (state.revealMode === 'stack') openStackStage({ depixelateFirst: state.cardMode === '3d' });
+          else launchFanCardsFromCenter(session, { depixelate: state.cardMode === '3d' });
+        },
+      });
+    };
+    if (firstThumbImg) launchVoxel(firstThumbImg);
+    else preloadImage(firstPull.card.thumbSrc).then(launchVoxel);
     return;
   }
 
@@ -1321,8 +1334,16 @@ async function showHeroCardSlot(slotIdx, { burst = true } = {}) {
   setHeroVisualMode('normal');
 
   const rect = els.heroCardWrap.getBoundingClientRect();
-  if (rect.width > 0 && burst) {
-    fx.burstCardFlip(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, pull.rarityId, card.fxPalette);
+  if (rect.width > 0) {
+    const heroPal = card.voxelPalette || card.fxPalette || ['#ffe278', '#f5f0e2'];
+    fx.setCardAuraMode(isPixel ? 'pixel_cubes' : 'krackle', {
+      cx: rect.left + rect.width * 0.5,
+      cy: rect.top + rect.height * 0.5,
+      cardW: rect.width,
+      cardH: rect.height,
+      palette: heroPal,
+    });
+    if (burst) fx.burstCardFlip(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, pull.rarityId, heroPal);
   }
 }
 

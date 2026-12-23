@@ -104,6 +104,8 @@ function makeCard(folder, id, name, enName, subtitle, chant, opts = {}) {
     renderStyle: opts.renderStyle || 'dramatic',
     accent: opts.accent || '#f2ca64',
     fxPalette: opts.fxPalette || ['#ffe48a', '#f5f0e2', '#d8a63c'],
+    voxelPalette: opts.voxelPalette || opts.fxPalette || ['#ffe48a', '#f5f0e2', '#d8a63c'],
+    voxelEmissive: opts.voxelEmissive || '#1a2038',
     baseCfg: {
       depth: opts.depth ?? 0.088,
       normalScale: opts.normalScale ?? 1.38,
@@ -129,6 +131,8 @@ export const BASE_CARDS = [
       rimColor: '#ff5c3e',
       lightColor: '#fff2ea',
       fxPalette: ['#ff5238', '#ffaa44', '#ffe29c'],
+      voxelPalette: ['#ff3b24', '#ff8c28', '#ffd462', '#8f1d18', '#484552'],
+      voxelEmissive: '#581408',
       depth: 0.088,
     }
   ),
@@ -145,6 +149,8 @@ export const BASE_CARDS = [
       lightColor: '#fff6fa',
       renderStyle: 'fineart',
       fxPalette: ['#e2a8ff', '#ffe284', '#f4eef8'],
+      voxelPalette: ['#ff6ec4', '#3c98ff', '#ffe268', '#c682ff', '#ffd6ec'],
+      voxelEmissive: '#44143e',
       depth: 0.084,
     }
   ),
@@ -160,6 +166,8 @@ export const BASE_CARDS = [
       rimColor: '#c074ff',
       lightColor: '#f8f2ff',
       fxPalette: ['#c478ff', '#ffe284', '#e8d8ff'],
+      voxelPalette: ['#9e48ff', '#38e89e', '#d68eff', '#f2c85c', '#4c2688'],
+      voxelEmissive: '#2c0e5c',
       depth: 0.088,
     }
   ),
@@ -175,6 +183,8 @@ export const BASE_CARDS = [
       rimColor: '#ff5238',
       lightColor: '#fff4e6',
       fxPalette: ['#ff4a36', '#ffd858', '#fff4cc'],
+      voxelPalette: ['#e82c22', '#ffcf48', '#ff6e24', '#9e1414', '#fff0b0'],
+      voxelEmissive: '#5c1208',
       depth: 0.090,
     }
   ),
@@ -190,6 +200,8 @@ export const BASE_CARDS = [
       rimColor: '#e8effa',
       lightColor: '#f6faff',
       fxPalette: ['#fff4c8', '#ecc158', '#e6effa'],
+      voxelPalette: ['#dcecff', '#48b8ff', '#ffffff', '#84b4ec', '#ffe494'],
+      voxelEmissive: '#143060',
       depth: 0.090,
     }
   ),

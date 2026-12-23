@@ -2799,8 +2799,6 @@ export class RelightCardElement extends HTMLElement {
       if (p >= 1) {
         s.pixelate = 0;
         this._pixelateAnim = null;
-    this._hasOverlay = false;
-    this._overlaySource = null;
       }
     }
 
