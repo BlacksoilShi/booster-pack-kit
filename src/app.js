@@ -53,8 +53,9 @@ const els = {
   packCanvas: $('packCanvas'),
   fxCanvas: $('fxCanvas'),
 
-  btnPresetDuel: $('btnPresetDuel'),
-  btnPresetVoxel: $('btnPresetVoxel'),
+  presetButtons: Array.from(document.querySelectorAll('#presetSwitch [data-preset]')),
+  btnCardMode3D: $('btnCardMode3D'),
+  btnCardMode2D: $('btnCardMode2D'),
   editionDot: $('editionDot'),
   editionLabel: $('editionLabel'),
   balanceCapsule: $('balanceCapsule'),
@@ -97,6 +98,7 @@ const els = {
   stackFakeoutRim: $('stackFakeoutRim'),
   stackGradeLaser: $('stackGradeLaser'),
   stackRelightCard: $('stackRelightCard'),
+  stackFlatCard2D: $('stackFlatCard2D'),
   stackRarity: $('stackRarity'),
   stackCardName: $('stackCardName'),
   stackCraft: $('stackCraft'),
@@ -117,6 +119,7 @@ const els = {
   heroCardWrap: $('heroCardWrap'),
   heroCardHalo: $('heroCardHalo'),
   heroRelightCard: $('heroRelightCard'),
+  heroFlatCard2D: $('heroFlatCard2D'),
   heroRarity: $('heroRarity'),
   heroCraft: $('heroCraft'),
   heroName: $('heroName'),
@@ -140,6 +143,7 @@ const pack3d = new Pack3DStage(els.packCanvas);
 const state = {
   phase: 'sealed', // 'sealed' | 'tearing' | 'inspecting' | 'voxel_rebuilding' | 'stack_reveal' | 'floating_backs' | 'flying_out' | 'ready_to_flip' | 'fanned' | 'clearing'
   presetId: 'duel',
+  cardMode: '3d', // '3d' (<relight-card> G-Buffer POM) | '2d' (<flat-card-2d> pure flat 2D!)
   editionIdx: 0,
   revealMode: 'stack', // 'stack' | 'fan'
   autoFlip: true,
@@ -175,6 +179,7 @@ const cardBodies = els.cardSlots.map((slot, idx) => ({
   idx,
   slot,
   relight: slot.querySelector('.fan-relight'),
+  flat2d: slot.querySelector('.fan-flat2d'),
   x: 0, y: 40, vx: 0, vy: 0,
   rot: 0, vrot: 0,
   scale: 0.72, vscale: 0,
@@ -261,8 +266,13 @@ function syncCarouselArrows() {
 }
 
 function syncPresetControls() {
-  els.btnPresetDuel.classList.toggle('active', state.presetId === 'duel');
-  els.btnPresetVoxel.classList.toggle('active', state.presetId === 'voxel');
+  els.presetButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.preset === state.presetId);
+  });
+  els.btnCardMode3D.classList.toggle('active', state.cardMode === '3d');
+  els.btnCardMode2D.classList.toggle('active', state.cardMode === '2d');
+  document.body.classList.toggle('card-mode-2d', state.cardMode === '2d');
+
   const preset = PACK_PRESETS[state.presetId] || PACK_PRESETS.duel;
   const idx = state.editionIdx % preset.editions.length;
   const ed = preset.editions[idx];
@@ -270,21 +280,33 @@ function syncPresetControls() {
   els.editionLabel.textContent = `${shortTitle} · ${idx + 1}/${preset.editions.length}`;
 }
 
-function configureRelightCard(
-  el,
+/** Unified card surface renderer: updates <relight-card> (3D) AND/OR <flat-card-2d> (pure 2D) seamlessly! */
+function configureCardSurface(
+  relightEl,
+  flat2dEl,
   cardData,
   rarityId,
   foilCraftId,
   { faceDown = false, showFrame = true, isPixel = false, graded = false, serial = null } = {}
 ) {
+  const overlayCanvas = showFrame ? getCardLayoutCanvas(cardData, rarityId, { isPixel, serial }) : null;
+
+  const p2d = flat2dEl
+    ? flat2dEl.renderCard(cardData, rarityId, { overlayCanvas, isPixel, faceDown, graded })
+    : Promise.resolve();
+
+  if (state.cardMode === '2d') {
+    return p2d;
+  }
+
   const params = buildRelightParams(cardData, rarityId, foilCraftId, { frameBreak: showFrame, isPixel });
   if (isPixel) {
-    el.removeAttribute('back-src');
-    el.setAttribute('back-style', 'pixel');
+    relightEl.removeAttribute('back-src');
+    relightEl.setAttribute('back-style', 'pixel');
   } else {
-    el.setAttribute('back-src', cardData.backSrc);
+    relightEl.setAttribute('back-src', cardData.backSrc);
   }
-  el.setParams({
+  relightEl.setParams({
     ...params,
     debugMode: 'final',
     loupe: false,
@@ -297,15 +319,54 @@ function configureRelightCard(
     spinMode: 'none',
   });
   if (faceDown) {
-    el.setOrbit(180, 0);
-    el.setTilt(0, 0, true);
+    relightEl.setOrbit(180, 0);
+    relightEl.setTilt(0, 0, true);
   } else {
-    el.resetView();
-    el.setTilt(0, 0, true);
+    relightEl.resetView();
+    relightEl.setTilt(0, 0, true);
   }
   const cached = decodedImages.get(cardData.gbufferSrc);
-  el.setOverlay(showFrame ? getCardLayoutCanvas(cardData, rarityId, { isPixel, serial }) : null);
-  return el.loadSheet(cached || cardData.gbufferSrc);
+  relightEl.setOverlay(overlayCanvas);
+  return Promise.all([p2d, relightEl.loadSheet(cached || cardData.gbufferSrc)]);
+}
+
+function setCardMode(mode) {
+  if (mode !== '3d' && mode !== '2d') return;
+  if (state.cardMode === mode) return;
+  state.cardMode = mode;
+  syncPresetControls();
+
+  // Live-sync whatever card is currently displayed so user can A/B compare 3D vs Pure 2D instantly!
+  const session = state.currentPack;
+  const isPixel = state.presetId === 'voxel';
+  if (session) {
+    if (state.phase === 'stack_reveal' && session.pulls[state.stackIdx]) {
+      const pull = session.pulls[state.stackIdx];
+      configureCardSurface(els.stackRelightCard, els.stackFlatCard2D, pull.card, pull.rarityId, pull.foilCraft, {
+        faceDown: false,
+        showFrame: true,
+        isPixel,
+        graded: state.stackGraded,
+        serial: pull.serial,
+      });
+      if (mode === '3d') els.stackRelightCard.setParams({ spinMode: 'float' });
+      const craft = FOIL_CRAFT_MAP[pull.foilCraft] || FOIL_CRAFTS[0];
+      els.stackCraft.textContent = mode === '2d' ? '纯 2D 平面' : craft.name;
+    } else if (state.heroOpen && session.pulls[state.heroSlotIdx]) {
+      showHeroCardSlot(state.heroSlotIdx, { burst: false });
+    } else if (state.phase === 'ready_to_flip' || state.phase === 'fanned') {
+      cardBodies.forEach((b, i) => {
+        const pull = session.pulls[i];
+        configureCardSurface(b.relight, b.flat2d, pull.card, pull.rarityId, pull.foilCraft, {
+          faceDown: !b.flipped,
+          showFrame: true,
+          isPixel,
+          serial: pull.serial,
+        });
+      });
+    }
+  }
+  showToast(mode === '2d' ? '▣ 已切换：纯 2D 平面卡面（零 WebGL / 无 3D 视差）' : '✦ 已切换：3D 立体闪卡（POM 景深 + 法线重光照）');
 }
 
 /* ==================== 5-CARD FAN PHYSICS ==================== */
@@ -446,8 +507,11 @@ function spawnFreshPack({ advanceEdition = false, customSession = null, slideDir
   const isPixel = preset.id === 'voxel';
 
   document.documentElement.style.setProperty('--pack-a', theme.gold);
-  document.body.classList.toggle('theme-yugioh', !isPixel);
-  document.body.classList.toggle('theme-pixel', isPixel);
+  document.body.classList.toggle('theme-yugioh', preset.id === 'duel');
+  document.body.classList.toggle('theme-pixel', preset.id === 'voxel');
+  document.body.classList.toggle('theme-slash', preset.id === 'slash');
+  document.body.classList.toggle('theme-seal', preset.id === 'seal');
+  document.body.classList.toggle('theme-vortex', preset.id === 'vortex');
   fx.setStageTheme(preset.stageTheme);
   document.title = `3D 拆包方案 · ${preset.name}`;
   els.btnOpenAnother.textContent = preset.reopenLabel;
@@ -514,7 +578,7 @@ function spawnFreshPack({ advanceEdition = false, customSession = null, slideDir
     preloadImage(pull.card.maskSrc);
     preloadImage(pull.card.gbufferSrc).then(() => {
       if (state.currentPack !== session) return;
-      configureRelightCard(b.relight, pull.card, pull.rarityId, pull.foilCraft, {
+      configureCardSurface(b.relight, b.flat2d, pull.card, pull.rarityId, pull.foilCraft, {
         faceDown: true,
         showFrame: true,
         isPixel,
@@ -584,27 +648,27 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
   els.stackRarity.className = `rarity-badge r-${displayRarity}`;
   els.stackRarity.textContent = willFakeout ? 'R · 鉴定中...' : `${pull.rarityId} · ${r.name}`;
   els.stackCardName.textContent = pull.card.name;
-  els.stackCraft.textContent = willFakeout ? '普通银框?' : craft.name;
+  els.stackCraft.textContent = willFakeout ? '普通银框?' : (state.cardMode === '2d' ? '纯 2D 平面' : craft.name);
 
   const haloCol = willFakeout ? '#c4d4ec' : (pull.rarityId === 'SP' ? '#f2cc6c' : (pull.card.accent || r.color));
   els.stackCardHalo.style.background = `radial-gradient(circle, ${haloCol}42 0%, transparent 68%)`;
 
   els.btnStackNext.hidden = isLast;
   els.btnStackGrade.hidden = !isLast || willFakeout;
-  els.btnStackGrade.textContent = '🏆 3D 评级装砖 (GEM MT 10)';
+  els.btnStackGrade.textContent = state.cardMode === '2d' ? '🏆 2D 评级装砖 (GEM MT 10)' : '🏆 3D 评级装砖 (GEM MT 10)';
   els.btnStackSell.hidden = !isLast || willFakeout;
   els.stackSellPrice.textContent = `+${(r.price || 18.0).toFixed(2)}`;
   els.btnStackToFan.hidden = !isLast || willFakeout;
   els.btnStackReopen.hidden = !isLast || willFakeout;
 
-  await configureRelightCard(els.stackRelightCard, pull.card, displayRarity, displayFoil, {
+  await configureCardSurface(els.stackRelightCard, els.stackFlatCard2D, pull.card, displayRarity, displayFoil, {
     faceDown: false,
     showFrame: true,
     isPixel,
     graded: false,
     serial: willFakeout ? null : pull.serial,
   });
-  els.stackRelightCard.setParams({ spinMode: 'float' });
+  if (state.cardMode === '3d') els.stackRelightCard.setParams({ spinMode: 'float' });
 
   requestAnimationFrame(() => {
     els.stackActiveWrap.style.transition = 'transform 0.36s cubic-bezier(0.18, 1.18, 0.34, 1), opacity 0.24s ease';
@@ -663,15 +727,19 @@ async function renderStackCard(idx, { depixelate = false, skipFakeout = false } 
     els.stackFakeoutRim.classList.remove('breaking');
 
     const fullParams = buildRelightParams(pull.card, pull.rarityId, pull.foilCraft, { frameBreak: true, isPixel });
-    els.stackRelightCard.setOverlay(getCardLayoutCanvas(pull.card, pull.rarityId, { isPixel, serial: pull.serial }));
-    els.stackRelightCard.setParams({ ...fullParams, spinMode: 'float' });
-    els.stackRelightCard.playAwakenReveal({ holdFlatMs: 0, sweepMs: 680, showcaseTilt: false });
+    const fullOverlay = getCardLayoutCanvas(pull.card, pull.rarityId, { isPixel, serial: pull.serial });
+    els.stackFlatCard2D.renderCard(pull.card, pull.rarityId, { overlayCanvas: fullOverlay, isPixel, faceDown: false, graded: false });
+    if (state.cardMode === '3d') {
+      els.stackRelightCard.setOverlay(fullOverlay);
+      els.stackRelightCard.setParams({ ...fullParams, spinMode: 'float' });
+      els.stackRelightCard.playAwakenReveal({ holdFlatMs: 0, sweepMs: 680, showcaseTilt: false });
+    }
 
     const trueHalo = pull.rarityId === 'SP' ? '#f2cc6c' : (pull.card.accent || r.color);
     els.stackCardHalo.style.background = `radial-gradient(circle, ${trueHalo}56 0%, transparent 70%)`;
     els.stackRarity.className = `rarity-badge r-${pull.rarityId}`;
     els.stackRarity.textContent = `${pull.rarityId} · ${r.name}`;
-    els.stackCraft.textContent = craft.name;
+    els.stackCraft.textContent = state.cardMode === '2d' ? '纯 2D 平面' : craft.name;
     els.stackFakeoutTag.hidden = false;
 
     els.btnStackGrade.hidden = false;
@@ -721,8 +789,9 @@ function triggerStackGradeSlab() {
   if (state.stackGraded) {
     state.stackGraded = false;
     els.stackRelightCard.setParams({ graded: false });
+    els.stackFlatCard2D.setGraded(false);
     els.stackGradeSubbar.hidden = true;
-    els.btnStackGrade.textContent = '🏆 3D 评级装砖 (GEM MT 10)';
+    els.btnStackGrade.textContent = state.cardMode === '2d' ? '🏆 2D 评级装砖 (GEM MT 10)' : '🏆 3D 评级装砖 (GEM MT 10)';
     return;
   }
 
@@ -742,6 +811,10 @@ function triggerStackGradeSlab() {
       gradeScore: isTop ? '10' : '9.5',
       gradeLabel: isTop ? 'GEM MT' : 'MINT+',
       gradeTitle: pull.card.enName || pull.card.name,
+    });
+    els.stackFlatCard2D.setGraded(true, {
+      title: pull.card.enName || pull.card.name,
+      score: isTop ? 'GEM MT 10' : 'MINT+ 9.5',
     });
     els.stackGradeSubbar.hidden = false;
     els.btnStackGrade.textContent = '✓ 已封入 3D 评级砖 (点击卸砖)';
@@ -813,7 +886,7 @@ function transitionStackToFanOverview() {
     b.slot.classList.add('can-interact', 'flipped', 'caption-visible', 'aura-active');
     b.x = 0; b.y = 0; b.scale = 0.88; b.opacity = 1; b.topacity = 1;
     b.tx = b.fanX; b.ty = b.fanY; b.trot = b.fanRot; b.tscale = 1.0;
-    configureRelightCard(b.relight, pull.card, pull.rarityId, pull.foilCraft, {
+    configureCardSurface(b.relight, b.flat2d, pull.card, pull.rarityId, pull.foilCraft, {
       faceDown: false,
       showFrame: true,
       isPixel,
@@ -915,6 +988,7 @@ function flipCard(idx) {
 
   b.relight.setOrbit(0, 0);
   b.relight.setTilt(is5Star ? 0.52 : 0.36, -0.22);
+  b.flat2d.setFaceDown(false, false);
   sound.playCardFlip(pull.rarityId, false);
 
   later(() => {
@@ -1009,8 +1083,57 @@ function completeTearAndErupt() {
       targetCardImg: firstThumbImg,
       onVoxelConverged: () => {
         if (state.currentPack !== session) return;
-        if (state.revealMode === 'stack') openStackStage({ depixelateFirst: true });
-        else launchFanCardsFromCenter(session, { depixelate: true });
+        if (state.revealMode === 'stack') openStackStage({ depixelateFirst: state.cardMode === '3d' });
+        else launchFanCardsFromCenter(session, { depixelate: state.cardMode === '3d' });
+      },
+    });
+    return;
+  }
+
+  if (archetype === 'slash') {
+    sound.playSlashCut();
+    fx.triggerFlash(session.theme?.accent || '#ff5238', 0.24);
+    pack3d.triggerErupt({ archetype: 'slash', maxRank: session.maxRank });
+    if (state.revealMode === 'stack') {
+      state.phase = 'floating_backs';
+      later(() => {
+        if (state.currentPack !== session) return;
+        pack3d.dropPouchOut();
+        openStackStage({ depixelateFirst: false });
+      }, 540);
+    } else {
+      launchFanCardsFromPouch(session);
+    }
+    return;
+  }
+
+  if (archetype === 'seal') {
+    state.phase = 'voxel_rebuilding';
+    sound.playCrystalShatter();
+    fx.triggerFlash(session.theme?.gold || '#ecc064', 0.22);
+    pack3d.triggerErupt({
+      archetype: 'seal',
+      maxRank: session.maxRank,
+      onArchetypeReveal: () => {
+        if (state.currentPack !== session) return;
+        if (state.revealMode === 'stack') openStackStage({ depixelateFirst: false });
+        else launchFanCardsFromCenter(session, { depixelate: false });
+      },
+    });
+    return;
+  }
+
+  if (archetype === 'vortex') {
+    state.phase = 'voxel_rebuilding';
+    sound.playVortexImplode();
+    pack3d.triggerErupt({
+      archetype: 'vortex',
+      maxRank: session.maxRank,
+      onArchetypeReveal: () => {
+        if (state.currentPack !== session) return;
+        fx.triggerFlash(session.theme?.accent || '#98c8ff', 0.22);
+        if (state.revealMode === 'stack') openStackStage({ depixelateFirst: false });
+        else launchFanCardsFromCenter(session, { depixelate: false });
       },
     });
     return;
@@ -1140,6 +1263,13 @@ function setHeroVisualMode(mode) {
   els.btnHeroSplit.setAttribute('aria-pressed', String(mode === 'compare'));
   els.btnHeroClay.setAttribute('aria-pressed', String(mode === 'clay'));
 
+  if (state.cardMode === '2d') {
+    els.heroLiveMode.textContent = state.heroGraded
+      ? '🏆 GEM MT 10 · 纯 2D 平面评级保护壳'
+      : '▣ 纯 2D 平面卡面（零 WebGL / 仅普通 2D 卡图 + 高清矢量卡框）';
+    return;
+  }
+
   if (mode === 'compare') {
     els.heroRelightCard.setParams({ debugMode: 'compare', splitPos: 0.5, spinMode: 'float' });
     els.heroLiveMode.textContent = '◐ 2D 平面原画 ∣ 3D 实时重光照对比';
@@ -1167,7 +1297,7 @@ async function showHeroCardSlot(slotIdx, { burst = true } = {}) {
   state.heroFoilIdx = Math.max(0, SHOWCASE_FOIL_CYCLE.indexOf(pull.foilCraft));
   els.heroRarity.className = `rarity-badge r-${pull.rarityId}`;
   els.heroRarity.textContent = `${pull.rarityId} · ${r.name}`;
-  els.heroCraft.textContent = craft.name;
+  els.heroCraft.textContent = state.cardMode === '2d' ? '纯 2D 平面' : craft.name;
   els.heroName.textContent = card.name;
   els.heroSub.textContent = `${card.enName} · ${card.subtitle}`;
   els.heroChant.textContent = card.chant;
@@ -1181,7 +1311,7 @@ async function showHeroCardSlot(slotIdx, { burst = true } = {}) {
   void els.heroCardWrap.offsetWidth;
   els.heroCardWrap.style.animation = '';
 
-  await configureRelightCard(els.heroRelightCard, card, pull.rarityId, pull.foilCraft, {
+  await configureCardSurface(els.heroRelightCard, els.heroFlatCard2D, card, pull.rarityId, pull.foilCraft, {
     faceDown: false,
     showFrame: state.heroShowFrame,
     isPixel,
@@ -1274,7 +1404,7 @@ function startDemoDirector() {
   demoLater(() => { if (state.demoRunning) quickAnimatedTear(); }, 1050);
 
   if (state.revealMode === 'stack') {
-    const startSwipeAt = state.presetId === 'voxel' ? 3200 : 2700;
+    const startSwipeAt = state.presetId === 'voxel' ? 3200 : state.presetId === 'vortex' ? 2900 : 2700;
     [0, 1, 2, 3].forEach((_, idx) => {
       demoLater(() => {
         if (state.demoRunning && state.phase === 'stack_reveal') advanceStackCard(idx % 2 === 0 ? 1 : -1);
@@ -1462,7 +1592,8 @@ function initFanCardInteractions() {
       if (!rect.width || !rect.height) return;
       const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      b.relight.setTilt(b.flipped ? nx : nx * 0.45, b.flipped ? ny : ny * 0.45);
+      if (state.cardMode === '2d') b.flat2d?.setSheen(nx, ny);
+      else b.relight.setTilt(b.flipped ? nx : nx * 0.45, b.flipped ? ny : ny * 0.45);
     });
 
     b.slot.addEventListener('pointerleave', () => {
@@ -1495,16 +1626,19 @@ function toggleCleanMode(force) {
 
 /* ==================== CONTROLS & SHORTCUTS ==================== */
 function bindControls() {
-  els.btnPresetDuel.addEventListener('click', () => {
-    if (state.presetId === 'duel' && state.phase === 'sealed') return;
-    sound.playClick();
-    selectPackPreset('duel', -1);
+  els.presetButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.preset;
+      if (state.presetId === id && state.phase === 'sealed') return;
+      sound.playClick();
+      const order = ['duel', 'voxel', 'slash', 'seal', 'vortex'];
+      const dir = order.indexOf(id) >= order.indexOf(state.presetId) ? 1 : -1;
+      selectPackPreset(id, dir);
+    });
   });
-  els.btnPresetVoxel.addEventListener('click', () => {
-    if (state.presetId === 'voxel' && state.phase === 'sealed') return;
-    sound.playClick();
-    selectPackPreset('voxel', 1);
-  });
+
+  els.btnCardMode3D.addEventListener('click', () => { sound.playClick(); setCardMode('3d'); });
+  els.btnCardMode2D.addEventListener('click', () => { sound.playClick(); setCardMode('2d'); });
 
   els.btnPackPrev.addEventListener('click', () => {
     if (state.phase !== 'sealed') return;
@@ -1618,10 +1752,21 @@ function bindControls() {
     else if (state.heroMode === 'normal') setHeroVisualMode('normal');
   });
 
+  els.heroFlatCard2D.addEventListener('facechange', (e) => {
+    if (state.cardMode !== '2d') return;
+    if (e.detail?.showingBack) els.heroLiveMode.textContent = '↻ 纯 2D 实体卡背检视';
+    else setHeroVisualMode('normal');
+  });
+
   els.btnHeroBack.addEventListener('click', () => { sound.playClick(); stopDemoDirector(); closeHeroShowcase(); });
   els.btnHeroPrev.addEventListener('click', () => { sound.playClick(); clearHeroShowTimers(); showHeroCardSlot((state.heroSlotIdx + 4) % 5); });
   els.btnHeroNext.addEventListener('click', () => { sound.playClick(); clearHeroShowTimers(); showHeroCardSlot((state.heroSlotIdx + 1) % 5); });
-  els.btnHeroFlip.addEventListener('click', () => { clearHeroShowTimers(); sound.playFlip(); els.heroRelightCard.flip(); });
+  els.btnHeroFlip.addEventListener('click', () => {
+    clearHeroShowTimers();
+    sound.playFlip();
+    if (state.cardMode === '2d') els.heroFlatCard2D.flip();
+    else els.heroRelightCard.flip();
+  });
   els.btnHeroFrame.addEventListener('click', () => {
     clearHeroShowTimers();
     sound.playClick();
@@ -1629,11 +1774,16 @@ function bindControls() {
     els.btnHeroFrame.setAttribute('aria-pressed', String(state.heroShowFrame));
     const pull = state.currentPack?.pulls?.[state.heroSlotIdx];
     if (pull) {
-      els.heroRelightCard.setOverlay(
-        state.heroShowFrame ? getCardLayoutCanvas(pull.card, pull.rarityId, { isPixel: state.presetId === 'voxel', serial: pull.serial }) : null
-      );
+      const ov = state.heroShowFrame ? getCardLayoutCanvas(pull.card, pull.rarityId, { isPixel: state.presetId === 'voxel', serial: pull.serial }) : null;
+      els.heroRelightCard.setOverlay(ov);
+      els.heroFlatCard2D.renderCard(pull.card, pull.rarityId, {
+        overlayCanvas: ov,
+        isPixel: state.presetId === 'voxel',
+        faceDown: false,
+        graded: state.heroGraded,
+      });
     }
-    showToast(state.heroShowFrame ? '❖ 已开启卡框与文字排版' : '已切换纯净无框 3D 原画');
+    showToast(state.heroShowFrame ? '❖ 已开启卡框与文字排版' : '已切换纯净无框原画');
   });
   els.btnHeroSlab.addEventListener('click', () => {
     clearHeroShowTimers();
@@ -1641,8 +1791,13 @@ function bindControls() {
     state.heroGraded = !state.heroGraded;
     els.btnHeroSlab.setAttribute('aria-pressed', String(state.heroGraded));
     els.heroRelightCard.setParams({ graded: state.heroGraded });
+    const pull = state.currentPack?.pulls?.[state.heroSlotIdx];
+    els.heroFlatCard2D.setGraded(state.heroGraded, {
+      title: pull?.card?.enName || pull?.card?.name || 'CARD',
+      score: pull?.rarityId === 'SP' || pull?.rarityId === 'UR' ? 'GEM MT 10' : 'MINT+ 9.5',
+    });
     setHeroVisualMode('normal');
-    showToast(state.heroGraded ? '🏆 已封入 3D 亚克力评级砖' : '已取出评级保护砖');
+    showToast(state.heroGraded ? '🏆 已封入评级保护壳' : '已取出评级保护壳');
   });
   els.btnHeroSplit.addEventListener('click', () => { clearHeroShowTimers(); sound.playClick(); setHeroVisualMode(state.heroMode === 'compare' ? 'normal' : 'compare'); });
   els.btnHeroClay.addEventListener('click', () => { clearHeroShowTimers(); sound.playClick(); setHeroVisualMode(state.heroMode === 'clay' ? 'normal' : 'clay'); });
@@ -1663,6 +1818,7 @@ function bindControls() {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'h' || e.key === 'H') { toggleCleanMode(); return; }
+    if (e.key === '2') { setCardMode(state.cardMode === '2d' ? '3d' : '2d'); return; }
     if (e.key === 'd' || e.key === 'D') { startDemoDirector(); return; }
     if (e.key === 'Escape') {
       if (!els.toolsPopover.hidden) { els.toolsPopover.hidden = true; return; }

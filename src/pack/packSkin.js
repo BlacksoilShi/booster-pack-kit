@@ -396,6 +396,12 @@ export class PackSkinSynthesizer {
       this._renderPixelPack(theme, wishColor, glow, heroMask, fullRebuild);
     } else if (theme.style === 'yugioh') {
       this._renderYugiohPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild);
+    } else if (theme.style === 'slash') {
+      this._renderSlashPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild);
+    } else if (theme.style === 'seal') {
+      this._renderSealPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild);
+    } else if (theme.style === 'vortex') {
+      this._renderVortexPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild);
     } else {
       this._renderCollectorPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild);
     }
@@ -1117,6 +1123,509 @@ export class PackSkinSynthesizer {
       this.embossCanvas,
       heroNormal,
       { x: heroRectFull.x * 0.5, y: heroRectFull.y * 0.5, w: heroRectFull.w * 0.5, h: heroRectFull.h * 0.5 },
+      2.4
+    );
+  }
+
+  /* ==================== ARCHETYPE 3: LACQUER VERMILION KATANA SEAL (`slash`) ==================== */
+  _renderSlashPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild) {
+    const ctx = this.albedoCtx;
+    const w = this.albedoCanvas.width;
+    const h = this.albedoCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.48;
+    const gold = theme.gold || '#f4c868';
+    const accent = theme.accent || '#ff4834';
+
+    // Deep Japanese Urushi Lacquer substrate with fine horizontal Damascus grain
+    const bg = ctx.createRadialGradient(cx, cy - 60, 40, cx, cy, h * 0.72);
+    bg.addColorStop(0, theme.c2 || '#4d141c');
+    bg.addColorStop(0.54, theme.c1 || '#22090d');
+    bg.addColorStop(1, theme.c3 || '#0c0406');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 224, 168, 0.055)';
+    ctx.lineWidth = 1.4;
+    for (let y = 160; y < h - 160; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(40, y);
+      ctx.quadraticCurveTo(cx, y + Math.sin(y * 0.05) * 14, w - 40, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Full-vivid hero monster cutout
+    const heroRect = { x: 54, y: 220, w: w - 108, h: Math.round((w - 108) * 1.38) };
+    if (heroAlbedo && heroAlbedo.naturalWidth > 0) {
+      const cutKey = `cut_${theme.heroArtSrc}`;
+      if (!this._cutoutCache.has(cutKey) && heroMask && heroMask.naturalWidth > 0) {
+        this._cutoutCache.set(cutKey, buildMaskedHeroCutout(heroAlbedo, heroMask, 720, 1080));
+      }
+      const cutout = this._cutoutCache.get(cutKey) || heroAlbedo;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(48, 220, w - 96, h - 392);
+      ctx.clip();
+      ctx.drawImage(cutout, heroRect.x, heroRect.y, heroRect.w, heroRect.h);
+      ctx.restore();
+
+      const footFade = ctx.createLinearGradient(0, h - 490, 0, h - 135);
+      footFade.addColorStop(0, 'rgba(12, 4, 6, 0)');
+      footFade.addColorStop(0.56, 'rgba(12, 4, 6, 0.80)');
+      footFade.addColorStop(1, 'rgba(10, 3, 5, 0.96)');
+      ctx.fillStyle = footFade;
+      ctx.fillRect(0, h - 490, w, 355);
+    }
+
+    // Diagonal 32° forged blade crease across the pack (telegraphs the Katana Fault-Line Rupture!)
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(glow > 0.06 ? wishColor : accent, 0.44 + glow * 0.52);
+    ctx.lineWidth = 4 + glow * 5;
+    ctx.beginPath();
+    ctx.moveTo(54, h * 0.62);
+    ctx.lineTo(w - 54, h * 0.34);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 248, 224, 0.72)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(54, h * 0.62);
+    ctx.lineTo(w - 54, h * 0.34);
+    ctx.stroke();
+    ctx.restore();
+
+    // Vertical Japanese Gold-Trimmed Seal Banner + Vermilion Hanko Stamp on top-right
+    ctx.save();
+    const bx = w - 156;
+    const by = 248;
+    ctx.fillStyle = 'rgba(10, 4, 6, 0.88)';
+    ctx.fillRect(bx, by, 76, 260);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(bx, by, 76, 260);
+
+    ctx.fillStyle = accent;
+    ctx.fillRect(bx + 12, by + 16, 52, 52);
+    ctx.strokeStyle = '#ffebb8';
+    ctx.lineWidth = 1.8;
+    ctx.strokeRect(bx + 16, by + 20, 44, 44);
+    ctx.fillStyle = '#fff5dc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 30px "Songti SC", "STSong", serif';
+    ctx.fillText(theme.sealKanji || '斩', bx + 38, by + 43);
+
+    ctx.fillStyle = gold;
+    ctx.font = '800 26px "Songti SC", "STSong", serif';
+    ['封', '印', '拔', '刀'].forEach((ch, idx) => {
+      ctx.fillText(ch, bx + 38, by + 98 + idx * 38);
+    });
+    ctx.restore();
+
+    // Double vermilion-gold outer lacquer frame + crisp typography
+    const goldGrad = ctx.createLinearGradient(0, 160, w, h - 160);
+    goldGrad.addColorStop(0, '#fff5cc');
+    goldGrad.addColorStop(0.5, gold);
+    goldGrad.addColorStop(1, '#c89232');
+    ctx.save();
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(46, 220, w - 92, h - 392);
+    ctx.strokeStyle = hexToRgba(accent, 0.72);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(56, 230, w - 112, h - 412);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = gold;
+    ctx.font = '800 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(theme.enTop || 'IAIDO BLADE · VERMILION', 74, 270);
+
+    ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.88)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#fff4d8';
+    ctx.font = '800 56px "Songti SC", "STSong", "PingFang SC", serif';
+    ctx.fillText(theme.cnTitle || '漆 金 拔 刀 · 红 莲 斩', cx, h - 250);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = gold;
+    ctx.font = '700 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(theme.subTitle || 'FAULT-LINE BLADE RUPTURE · 5 CARDS', cx, h - 202);
+    ctx.restore();
+
+    this._drawCommonCrimpsAndSheen(ctx, w, h, goldGrad);
+    this._drawTearNotchAndPerf(ctx, w, h, accent);
+
+    // Emissive channel: glowing diagonal blade line + tear slit
+    const em = this.emissiveCtx;
+    const ew = this.emissiveCanvas.width;
+    const eh = this.emissiveCanvas.height;
+    em.fillStyle = '#000000';
+    em.fillRect(0, 0, ew, eh);
+    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.36 + glow * 0.64);
+    em.lineWidth = 4 + glow * 8;
+    em.beginPath();
+    em.moveTo(27, eh * 0.62);
+    em.lineTo(ew - 27, eh * 0.34);
+    em.stroke();
+    if (glow > 0.02) {
+      const seamY = Math.round((1 - SEAM_V) * eh);
+      const sg = em.createLinearGradient(0, seamY - 36, 0, seamY + 46);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.5, hexToRgba(wishColor, Math.min(1, glow * 1.15)));
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      em.fillStyle = sg;
+      em.fillRect(0, seamY - 36, ew, 82);
+    }
+
+    if (!fullRebuild) return;
+    this._bakeStandardPbrChannels(ew, eh, { baseRough: 96, baseMetal: 148, heroNormal, heroRect }, (eb) => {
+      eb.strokeStyle = '#ececec';
+      eb.lineWidth = 4;
+      eb.strokeRect(23, 110, ew - 46, eh - 196);
+      // Carved katana slash groove in tangent normal map!
+      eb.strokeStyle = '#383838';
+      eb.lineWidth = 5;
+      eb.beginPath();
+      eb.moveTo(27, eh * 0.62);
+      eb.lineTo(ew - 27, eh * 0.34);
+      eb.stroke();
+    });
+  }
+
+  /* ==================== ARCHETYPE 4: ANTIQUE WAX-SEAL & RIBBON COLLECTOR POUCH (`seal`) ==================== */
+  _renderSealPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild) {
+    const ctx = this.albedoCtx;
+    const w = this.albedoCanvas.width;
+    const h = this.albedoCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.49;
+    const gold = theme.gold || '#ecc064';
+    const accent = theme.accent || '#c82a2a';
+
+    // Matte antique espresso/parchment foil substrate with subtle woven cross-linen grain
+    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, h * 0.72);
+    bg.addColorStop(0, theme.c2 || '#3b2c1d');
+    bg.addColorStop(0.56, theme.c1 || '#1d1610');
+    bg.addColorStop(1, theme.c3 || '#0b0806');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 228, 168, 0.045)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < w; i += 18) {
+      ctx.beginPath(); ctx.moveTo(i, 140); ctx.lineTo(i, h - 140); ctx.stroke();
+    }
+    for (let j = 140; j < h - 140; j += 18) {
+      ctx.beginPath(); ctx.moveTo(0, j); ctx.lineTo(w, j); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Subtle recessed antique hero illustration behind the sealed ribbons
+    const heroRect = { x: 64, y: 230, w: w - 128, h: Math.round((w - 128) * 1.36) };
+    if (heroAlbedo && heroAlbedo.naturalWidth > 0) {
+      const cutKey = `cut_${theme.heroArtSrc}`;
+      if (!this._cutoutCache.has(cutKey) && heroMask && heroMask.naturalWidth > 0) {
+        this._cutoutCache.set(cutKey, buildMaskedHeroCutout(heroAlbedo, heroMask, 720, 1080));
+      }
+      const cutout = this._cutoutCache.get(cutKey) || heroAlbedo;
+      ctx.save();
+      ctx.globalAlpha = 0.72;
+      ctx.beginPath();
+      ctx.rect(52, 224, w - 104, h - 404);
+      ctx.clip();
+      ctx.drawImage(cutout, heroRect.x, heroRect.y, heroRect.w, heroRect.h);
+      ctx.restore();
+
+      const footFade = ctx.createLinearGradient(0, h - 480, 0, h - 135);
+      footFade.addColorStop(0, 'rgba(11, 8, 6, 0)');
+      footFade.addColorStop(0.54, 'rgba(11, 8, 6, 0.82)');
+      footFade.addColorStop(1, 'rgba(11, 8, 6, 0.96)');
+      ctx.fillStyle = footFade;
+      ctx.fillRect(0, h - 480, w, 345);
+    }
+
+    // Crossed Antique Silk Ribbons (vertical + horizontal gold-edged straps)
+    const sealY = cy + 16;
+    ctx.save();
+    ctx.fillStyle = 'rgba(14, 10, 8, 0.76)';
+    ctx.fillRect(cx - 38, 224, 76, h - 404);
+    ctx.fillRect(52, sealY - 34, w - 104, 68);
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - 34, 224); ctx.lineTo(cx - 34, h - 180);
+    ctx.moveTo(cx + 34, 224); ctx.lineTo(cx + 34, h - 180);
+    ctx.moveTo(52, sealY - 30); ctx.lineTo(w - 52, sealY - 30);
+    ctx.moveTo(52, sealY + 30); ctx.lineTo(w - 52, sealY + 30);
+    ctx.stroke();
+
+    // Central Sculpted Wax Seal Stamp!
+    const waxR = 112;
+    const waxGrad = ctx.createRadialGradient(cx - 28, sealY - 28, 12, cx, sealY, waxR);
+    waxGrad.addColorStop(0, '#ff8e72');
+    waxGrad.addColorStop(0.32, accent);
+    waxGrad.addColorStop(0.84, '#4e0c12');
+    waxGrad.addColorStop(1, '#240508');
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = 24;
+    ctx.beginPath();
+    for (let i = 0; i <= 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      const r = waxR + Math.sin(a * 7) * 5 + Math.cos(a * 11) * 3;
+      const px = cx + Math.cos(a) * r;
+      const py = sealY + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = waxGrad;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255, 220, 160, 0.72)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, sealY, 82, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(cx, sealY, 70, 0, Math.PI * 2); ctx.stroke();
+
+    ctx.fillStyle = '#fff0cc';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 32px Georgia, serif';
+    ctx.fillText(theme.waxText || 'SEAL', cx, sealY + 2);
+    ctx.restore();
+
+    // Ornate corner gold clasps & typography
+    const goldGrad = ctx.createLinearGradient(0, 160, w, h - 160);
+    goldGrad.addColorStop(0, '#fff5cc');
+    goldGrad.addColorStop(0.5, gold);
+    goldGrad.addColorStop(1, '#9c6e22');
+    ctx.save();
+    ctx.strokeStyle = goldGrad;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(52, 224, w - 104, h - 404);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = gold;
+    ctx.font = '800 26px Georgia, serif';
+    ctx.fillText(theme.enTop || 'IMPERIAL ARCHIVE · WAX SEAL', cx, 274);
+    ctx.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#fff5d8';
+    ctx.font = '800 54px "Songti SC", "STSong", "PingFang SC", serif';
+    ctx.fillText(theme.cnTitle || '古 董 火 漆 · 皇 室 封 印', cx, h - 252);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = gold;
+    ctx.font = '700 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(theme.subTitle || '72-SHARD CRYSTAL SHATTER · 5 CARDS', cx, h - 204);
+    ctx.restore();
+
+    this._drawCommonCrimpsAndSheen(ctx, w, h, goldGrad);
+    this._drawTearNotchAndPerf(ctx, w, h, gold);
+
+    // Emissive: glowing fracture veins radiating from central wax seal along ribbons as tear builds
+    const em = this.emissiveCtx;
+    const ew = this.emissiveCanvas.width;
+    const eh = this.emissiveCanvas.height;
+    em.fillStyle = '#000000';
+    em.fillRect(0, 0, ew, eh);
+    const eGrad = em.createRadialGradient(ew * 0.5, sealY * 0.5, 4, ew * 0.5, sealY * 0.5, 92 + glow * 80);
+    eGrad.addColorStop(0, hexToRgba(glow > 0.05 ? wishColor : accent, 0.32 + glow * 0.68));
+    eGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    em.fillStyle = eGrad;
+    em.fillRect(0, 0, ew, eh);
+    if (glow > 0.02) {
+      const seamY = Math.round((1 - SEAM_V) * eh);
+      const sg = em.createLinearGradient(0, seamY - 36, 0, seamY + 46);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.5, hexToRgba(wishColor, Math.min(1, glow * 1.15)));
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      em.fillStyle = sg;
+      em.fillRect(0, seamY - 36, ew, 82);
+    }
+
+    if (!fullRebuild) return;
+    this._bakeStandardPbrChannels(ew, eh, { baseRough: 146, baseMetal: 96, heroNormal, heroRect }, (eb) => {
+      eb.strokeStyle = '#d8d8d8';
+      eb.lineWidth = 4;
+      eb.strokeRect(26, 112, ew - 52, eh - 202);
+      // Raised physical wax seal disc in normal map!
+      eb.fillStyle = '#f2f2f2';
+      eb.beginPath();
+      eb.arc(ew * 0.5, sealY * 0.5, 56, 0, Math.PI * 2);
+      eb.fill();
+      eb.strokeStyle = '#525252';
+      eb.lineWidth = 4;
+      eb.beginPath();
+      eb.arc(ew * 0.5, sealY * 0.5, 41, 0, Math.PI * 2);
+      eb.stroke();
+    });
+  }
+
+  /* ==================== ARCHETYPE 5: OBSIDIAN MIRROR STAR-GATE (`vortex`) ==================== */
+  _renderVortexPack(theme, wishColor, glow, heroAlbedo, heroMask, heroNormal, fullRebuild) {
+    const ctx = this.albedoCtx;
+    const w = this.albedoCanvas.width;
+    const h = this.albedoCanvas.height;
+    const cx = w * 0.5;
+    const cy = h * 0.47;
+    const plat = theme.gold || '#e8effa';
+    const accent = theme.accent || '#98c8ff';
+
+    // Liquid obsidian chrome mirror substrate
+    const bg = ctx.createRadialGradient(cx, cy, 30, cx, cy, h * 0.70);
+    bg.addColorStop(0, theme.c2 || '#1a243e');
+    bg.addColorStop(0.52, theme.c1 || '#0a0d18');
+    bg.addColorStop(1, theme.c3 || '#04050a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Fine platinum celestial coordinate meridians & perspective diamond star-gate
+    ctx.save();
+    ctx.strokeStyle = hexToRgba(plat, 0.22);
+    ctx.lineWidth = 1.6;
+    [180, 290, 395].forEach((r) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r * 0.76, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r * 0.76, cy);
+      ctx.closePath();
+      ctx.stroke();
+    });
+    // Vertical & horizontal astronomical crosshairs
+    ctx.strokeStyle = hexToRgba(accent, 0.28);
+    ctx.beginPath();
+    ctx.moveTo(cx, 210); ctx.lineTo(cx, h - 180);
+    ctx.moveTo(56, cy); ctx.lineTo(w - 56, cy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Masked hero emerging through the diamond star-gate
+    const heroRect = { x: 64, y: 230, w: w - 128, h: Math.round((w - 128) * 1.36) };
+    if (heroAlbedo && heroAlbedo.naturalWidth > 0) {
+      const cutKey = `cut_${theme.heroArtSrc}`;
+      if (!this._cutoutCache.has(cutKey) && heroMask && heroMask.naturalWidth > 0) {
+        this._cutoutCache.set(cutKey, buildMaskedHeroCutout(heroAlbedo, heroMask, 720, 1080));
+      }
+      const cutout = this._cutoutCache.get(cutKey) || heroAlbedo;
+      const aura = ctx.createRadialGradient(cx, cy, 20, cx, cy, 340 + glow * 140);
+      aura.addColorStop(0, hexToRgba(glow > 0.06 ? wishColor : accent, 0.42 + glow * 0.45));
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 150, w, h - 300);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(52, 224, w - 104, h - 404);
+      ctx.clip();
+      ctx.drawImage(cutout, heroRect.x, heroRect.y, heroRect.w, heroRect.h);
+      ctx.restore();
+
+      const footFade = ctx.createLinearGradient(0, h - 490, 0, h - 135);
+      footFade.addColorStop(0, 'rgba(4, 5, 10, 0)');
+      footFade.addColorStop(0.54, 'rgba(4, 5, 10, 0.80)');
+      footFade.addColorStop(1, 'rgba(4, 5, 10, 0.96)');
+      ctx.fillStyle = footFade;
+      ctx.fillRect(0, h - 490, w, 355);
+    }
+
+    // Minimal brutalist-luxury platinum frame & typography
+    const platGrad = ctx.createLinearGradient(0, 160, w, h - 160);
+    platGrad.addColorStop(0, '#ffffff');
+    platGrad.addColorStop(0.45, plat);
+    platGrad.addColorStop(0.8, '#7e8ea8');
+    platGrad.addColorStop(1, '#eef4ff');
+    ctx.save();
+    ctx.strokeStyle = platGrad;
+    ctx.lineWidth = 4.2;
+    ctx.strokeRect(50, 222, w - 100, h - 400);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = plat;
+    ctx.font = '800 24px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(theme.enTop || 'OBSIDIAN MIRROR · STAR GATE', cx, 268);
+    ctx.shadowColor = 'rgba(0,0,0,0.88)';
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 54px "Songti SC", "STSong", "PingFang SC", serif';
+    ctx.fillText(theme.cnTitle || '黑 曜 星 门 · 银 穹 裂 隙', cx, h - 252);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = accent;
+    ctx.font = '700 21px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillText(theme.subTitle || '6-TENDRIL SINGULARITY · 5 CARDS', cx, h - 204);
+    ctx.restore();
+
+    this._drawCommonCrimpsAndSheen(ctx, w, h, platGrad);
+    this._drawTearNotchAndPerf(ctx, w, h, plat);
+
+    const em = this.emissiveCtx;
+    const ew = this.emissiveCanvas.width;
+    const eh = this.emissiveCanvas.height;
+    em.fillStyle = '#000000';
+    em.fillRect(0, 0, ew, eh);
+    // Glowing center singularity reticle
+    em.strokeStyle = hexToRgba(glow > 0.05 ? wishColor : accent, 0.32 + glow * 0.68);
+    em.lineWidth = 2.5 + glow * 3;
+    const dr = 95;
+    em.beginPath();
+    em.moveTo(ew * 0.5, cy * 0.5 - dr);
+    em.lineTo(ew * 0.5 + dr * 0.76, cy * 0.5);
+    em.lineTo(ew * 0.5, cy * 0.5 + dr);
+    em.lineTo(ew * 0.5 - dr * 0.76, cy * 0.5);
+    em.closePath();
+    em.stroke();
+    if (glow > 0.02) {
+      const seamY = Math.round((1 - SEAM_V) * eh);
+      const sg = em.createLinearGradient(0, seamY - 36, 0, seamY + 46);
+      sg.addColorStop(0, 'rgba(0,0,0,0)');
+      sg.addColorStop(0.5, hexToRgba(wishColor, Math.min(1, glow * 1.15)));
+      sg.addColorStop(1, 'rgba(0,0,0,0)');
+      em.fillStyle = sg;
+      em.fillRect(0, seamY - 36, ew, 82);
+    }
+
+    if (!fullRebuild) return;
+    // Ultra-mirror liquid obsidian chrome PBR channel!
+    this._bakeStandardPbrChannels(ew, eh, { baseRough: 52, baseMetal: 214, heroNormal, heroRect }, (eb) => {
+      eb.strokeStyle = '#ececec';
+      eb.lineWidth = 3.5;
+      eb.strokeRect(25, 111, ew - 50, eh - 200);
+      eb.beginPath();
+      eb.moveTo(ew * 0.5, cy * 0.5 - 145);
+      eb.lineTo(ew * 0.5 + 110, cy * 0.5);
+      eb.lineTo(ew * 0.5, cy * 0.5 + 145);
+      eb.lineTo(ew * 0.5 - 110, cy * 0.5);
+      eb.closePath();
+      eb.stroke();
+    });
+  }
+
+  _bakeStandardPbrChannels(ew, eh, { baseRough = 110, baseMetal = 130, heroNormal = null, heroRect = null }, drawEmboss) {
+    const rCtx = this.roughCtx;
+    const mCtx = this.metalCtx;
+    rCtx.fillStyle = `rgb(${baseRough},${baseRough},${baseRough})`;
+    rCtx.fillRect(0, 0, ew, eh);
+    mCtx.fillStyle = `rgb(${baseMetal},${baseMetal},${baseMetal})`;
+    mCtx.fillRect(0, 0, ew, eh);
+    const crimpH = Math.round(eh * 0.088);
+    rCtx.fillStyle = 'rgb(36,36,36)';
+    rCtx.fillRect(0, 0, ew, crimpH);
+    rCtx.fillRect(0, eh - crimpH, ew, crimpH);
+    mCtx.fillStyle = 'rgb(236,236,236)';
+    mCtx.fillRect(0, 0, ew, crimpH);
+    mCtx.fillRect(0, eh - crimpH, ew, crimpH);
+
+    const eb = this.embossCtx;
+    eb.fillStyle = '#808080';
+    eb.fillRect(0, 0, ew, eh);
+    drawEmboss?.(eb);
+    bakeTangentNormal(
+      this.normalCanvas,
+      this._baseHeight,
+      this.embossCanvas,
+      heroNormal,
+      heroRect ? { x: heroRect.x * 0.5, y: heroRect.y * 0.5, w: heroRect.w * 0.5, h: heroRect.h * 0.5 } : null,
       2.4
     );
   }

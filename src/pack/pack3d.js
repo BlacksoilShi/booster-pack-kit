@@ -701,8 +701,9 @@ export class Pack3DStage {
     targetCardImg = null,
     silhouetteImg = null,
     onVoxelConverged = null,
+    onArchetypeReveal = null,
   } = {}) {
-    const useArch = archetype || (this.theme?.style === 'pixel' ? 'pixel' : this.theme?.style === 'yugioh' ? 'yugioh' : 'celestia');
+    const useArch = archetype || (this.theme?.style || 'celestia');
 
     this.energyGlow = 1.0;
     this._redrawArtwork(false);
@@ -761,7 +762,7 @@ export class Pack3DStage {
     }
 
     if (useArch === 'pixel') {
-      // SIGNATURE ARCHETYPE A: Pack immediately shatters into 352 3D voxels & rebuilds into the card!
+      // ARCHETYPE B: Pack shatters into 352 3D voxels & rebuilds into the card!
       this.mode = 'hidden';
       this.bodyGroup.visible = false;
       this.vfx.triggerVoxelRebuild(this.skin.albedoCanvas, targetCardImg, {
@@ -770,8 +771,55 @@ export class Pack3DStage {
       return;
     }
 
+    if (useArch === 'slash') {
+      // ARCHETYPE C: Katana Blade Crescent + Diagonal Fault-Line Rupture!
+      this.vfx.triggerSlashRupture({
+        color: this.theme?.accent || '#ff4834',
+        accentColor: this.wishColor,
+      });
+      this.mode = 'ejecting';
+      // Cleave lower pouch sharply diagonally down-left along the 31° katana cut!
+      this.pose.targetX = -1.15;
+      this.pose.targetY = -1.65;
+      this.pose.vx = -3.8;
+      this.pose.vy = -2.4;
+      this.pose.targetRotZ = 0.28;
+      this.pose.targetRotX = 0.16;
+      return;
+    }
+
+    if (useArch === 'seal') {
+      // ARCHETYPE D: Wax Seal Cross Fracture + 72-Shard 3D Crystal Shatter!
+      this.mode = 'hidden';
+      this.bodyGroup.visible = false;
+      this.vfx.triggerCrystalShatter({
+        color: this.theme?.gold || '#ecc064',
+        accentColor: this.theme?.accent || '#d83828',
+        onReveal: onArchetypeReveal,
+      });
+      return;
+    }
+
+    if (useArch === 'vortex') {
+      // ARCHETYPE E: 6-Tendril Singularity Implosion -> Starlight Burst!
+      this.mode = 'imploding';
+      this.pose.targetY = 0;
+      this.pose.targetRotZ = 1.65;
+      this.vfx.triggerVortexImplosion({
+        color: this.theme?.accent || '#98c8ff',
+        coreColor: '#ffffff',
+        onImplosionPop: () => {
+          this.mode = 'hidden';
+          this.bodyGroup.visible = false;
+          this.triggerStageImpact({ color: this.theme?.accent || '#98c8ff', shock: 0.92, chroma: 0.56, shake: 0.15, impactFrame: 0.26 });
+          onArchetypeReveal?.();
+        },
+      });
+      return;
+    }
+
     if (useArch === 'yugioh') {
-      // SIGNATURE ARCHETYPE B: 1-3 3D Fractal Lightning Strikes + Ace Monster Silhouette Flash!
+      // ARCHETYPE A: 1-3 3D Fractal Lightning Strikes + Ace Monster Silhouette Flash!
       const strikes = maxRank >= 4 ? 3 : maxRank >= 3 ? 2 : 1;
       this.vfx.triggerDuelLightning({
         strikes,
@@ -931,6 +979,13 @@ export class Pack3DStage {
       }
       this.packRoot.position.set(p.x, p.y, p.z);
       this.packRoot.rotation.set(p.rotX, p.rotY, p.rotZ);
+    } else if (this.mode === 'imploding') {
+      p.rotZ += 6.2 * dt;
+      p.rotY += 4.5 * dt;
+      p.scale = Math.max(0.02, p.scale * Math.exp(-6.5 * dt));
+      this.packRoot.position.set(p.x, p.y, p.z);
+      this.packRoot.rotation.set(p.rotX, p.rotY, p.rotZ);
+      this.packRoot.scale.setScalar(p.scale);
     } else if (this.mode !== 'hidden') {
       const stiffness = this.mode === 'ejecting' ? 140 : 185;
       const damping = this.mode === 'ejecting' ? 15 : 16;

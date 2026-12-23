@@ -204,21 +204,52 @@ body.theme-pixel .studio-bg {
 }
 .flagship-pill {
   height: 29px;
-  padding: 0 13px;
+  padding: 0 11px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: rgba(210, 218, 236, 0.68);
+  white-space: nowrap;
   transition: background 0.16s, color 0.16s;
 }
 .flagship-pill:hover { color: #ffffff; }
-.flagship-pill.active[data-preset="duel"] {
-  background: rgba(242, 206, 118, 0.94);
-  color: #140f04;
+.flagship-pill.active[data-preset="duel"] { background: rgba(242, 206, 118, 0.94); color: #140f04; }
+.flagship-pill.active[data-preset="voxel"] { background: rgba(232, 242, 255, 0.95); color: #070a18; }
+.flagship-pill.active[data-preset="slash"] { background: rgba(242, 102, 74, 0.94); color: #1c0504; }
+.flagship-pill.active[data-preset="seal"] { background: rgba(236, 188, 96, 0.94); color: #1c1004; }
+.flagship-pill.active[data-preset="vortex"] { background: rgba(196, 218, 248, 0.94); color: #060a16; }
+
+.flagship-pill.active[data-card-mode="3d"] { background: rgba(242, 206, 118, 0.94); color: #140f04; }
+.flagship-pill.active[data-card-mode="2d"] { background: rgba(238, 244, 255, 0.95); color: #080c16; }
+
+/* Card Rendering Mode Switching: 3D <relight-card> vs Pure 2D <flat-card-2d> */
+flat-card-2d {
+  display: none;
+  width: 100%;
+  height: 100%;
 }
-.flagship-pill.active[data-preset="voxel"] {
-  background: rgba(238, 244, 255, 0.95);
-  color: #070a18;
+.stack-active-wrap flat-card-2d { --relight-radius: 19px; }
+.hero-card-wrap flat-card-2d { --relight-radius: 20px; }
+.card-frame flat-card-2d { --relight-radius: 15px; }
+
+body.card-mode-2d relight-card { display: none !important; }
+body.card-mode-2d flat-card-2d { display: block !important; }
+body.card-mode-2d .only-3d-btn { display: none !important; }
+
+body.theme-slash .studio-bg {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 48%, rgba(84, 22, 24, 0.30) 0%, rgba(18, 8, 12, 0.18) 54%, rgba(6, 4, 6, 0) 80%),
+    linear-gradient(180deg, #070406 0%, #12080c 54%, #050305 100%);
+}
+body.theme-seal .studio-bg {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 48%, rgba(68, 48, 24, 0.28) 0%, rgba(16, 12, 8, 0.18) 54%, rgba(7, 5, 4, 0) 80%),
+    linear-gradient(180deg, #070504 0%, #110d09 54%, #050403 100%);
+}
+body.theme-vortex .studio-bg {
+  background:
+    radial-gradient(ellipse 46% 42% at 50% 48%, rgba(36, 52, 92, 0.28) 0%, rgba(10, 12, 22, 0.18) 54%, rgba(4, 5, 10, 0) 80%),
+    linear-gradient(180deg, #04050a 0%, #090c16 54%, #030408 100%);
 }
 
 .balance-capsule {

@@ -22,12 +22,15 @@
   <!-- Layer 1 (z:4): Ambient Particles + Tear Slit Energy Leak + Backdrop Rays -->
   <canvas id="rainbowCanvas" aria-hidden="true"></canvas>
 
-  <!-- Minimal Studio Top Bar (Pack Archetype Switch + Edition Indicator + Payout Balance + Tools) -->
+  <!-- Minimal Studio Top Bar (5 Pack Schemes + 3D/2D Card Mode Switch + Edition Badge + Balance + Tools) -->
   <header class="studio-corner-bar chrome-ui">
     <div class="corner-left">
-      <div class="flagship-switch" role="group" aria-label="拆包外观与特效方案切换">
-        <button class="flagship-pill active" id="btnPresetDuel" data-preset="duel" type="button">⚡ 雷击召唤</button>
-        <button class="flagship-pill" id="btnPresetVoxel" data-preset="voxel" type="button">🧊 体素重组</button>
+      <div class="flagship-switch scheme-switch" id="presetSwitch" role="group" aria-label="5 套拆包外观与特效方案切换">
+        <button class="flagship-pill active" data-preset="duel" type="button">⚡ 雷击</button>
+        <button class="flagship-pill" data-preset="voxel" type="button">🧊 体素</button>
+        <button class="flagship-pill" data-preset="slash" type="button">⚔️ 斩裂</button>
+        <button class="flagship-pill" data-preset="seal" type="button">🔥 封印</button>
+        <button class="flagship-pill" data-preset="vortex" type="button">🌌 星门</button>
       </div>
 
       <div class="edition-badge studio-chip minimal-chip" id="editionBadge" title="点击左右箭头切换本方案 3 款卡包封面">
@@ -37,6 +40,11 @@
     </div>
 
     <div class="corner-right">
+      <div class="flagship-switch card-dim-switch" role="group" aria-label="卡面渲染模式切换（3D 立体 vs 纯 2D 平面）">
+        <button class="flagship-pill active" id="btnCardMode3D" data-card-mode="3d" type="button">3D 卡面</button>
+        <button class="flagship-pill" id="btnCardMode2D" data-card-mode="2d" type="button">纯 2D</button>
+      </div>
+
       <div class="balance-capsule" id="balanceCapsule" title="光柱换币测试余额">
         <span class="bal-coin">🪙</span>
         <strong id="balanceAmount">120.00</strong>
@@ -80,6 +88,7 @@
         <div class="card-pillar" aria-hidden="true"></div>
         <div class="card-aura" aria-hidden="true"></div>
         <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <flat-card-2d class="fan-flat2d"></flat-card-2d>
         <div class="card-flip-flash" aria-hidden="true"></div>
       </div>
       <div class="card-caption">
@@ -94,6 +103,7 @@
         <div class="card-pillar" aria-hidden="true"></div>
         <div class="card-aura" aria-hidden="true"></div>
         <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <flat-card-2d class="fan-flat2d"></flat-card-2d>
         <div class="card-flip-flash" aria-hidden="true"></div>
       </div>
       <div class="card-caption">
@@ -108,6 +118,7 @@
         <div class="card-pillar" aria-hidden="true"></div>
         <div class="card-aura" aria-hidden="true"></div>
         <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <flat-card-2d class="fan-flat2d"></flat-card-2d>
         <div class="card-flip-flash" aria-hidden="true"></div>
       </div>
       <div class="card-caption">
@@ -122,6 +133,7 @@
         <div class="card-pillar" aria-hidden="true"></div>
         <div class="card-aura" aria-hidden="true"></div>
         <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <flat-card-2d class="fan-flat2d"></flat-card-2d>
         <div class="card-flip-flash" aria-hidden="true"></div>
       </div>
       <div class="card-caption">
@@ -136,6 +148,7 @@
         <div class="card-pillar" aria-hidden="true"></div>
         <div class="card-aura" aria-hidden="true"></div>
         <relight-card class="fan-relight" interactive="false" tilt-max="26"></relight-card>
+        <flat-card-2d class="fan-flat2d"></flat-card-2d>
         <div class="card-flip-flash" aria-hidden="true"></div>
       </div>
       <div class="card-caption">
@@ -181,6 +194,7 @@
           frame-break="1"
           tilt-max="30"
         ></relight-card>
+        <flat-card-2d id="stackFlatCard2D"></flat-card-2d>
       </div>
     </div>
 
@@ -250,6 +264,7 @@
             foil-mode="qcsr"
             tilt-max="32"
           ></relight-card>
+          <flat-card-2d id="heroFlatCard2D"></flat-card-2d>
         </div>
 
         <div class="hero-editorial">
@@ -272,16 +287,17 @@
       <button class="hero-dock-btn" id="btnHeroFlip" type="button">↻ 360° 翻背</button>
       <button class="hero-dock-btn" id="btnHeroFrame" type="button" aria-pressed="true">❖ 卡框排版</button>
       <button class="hero-dock-btn" id="btnHeroSlab" type="button" aria-pressed="false">🏆 3D 评级砖</button>
-      <button class="hero-dock-btn" id="btnHeroSplit" type="button" aria-pressed="false">◐ 2D∣3D 对比</button>
-      <button class="hero-dock-btn" id="btnHeroClay" type="button" aria-pressed="false">🗿 白模浮雕</button>
-      <button class="hero-dock-btn" id="btnHeroCycleFoil" type="button">✦ 切换镀膜</button>
-      <button class="hero-dock-btn accent" id="btnHeroAutoShow" type="button">🎬 3D 展示秀</button>
+      <button class="hero-dock-btn only-3d-btn" id="btnHeroSplit" type="button" aria-pressed="false">◐ 2D∣3D 对比</button>
+      <button class="hero-dock-btn only-3d-btn" id="btnHeroClay" type="button" aria-pressed="false">🗿 白模浮雕</button>
+      <button class="hero-dock-btn only-3d-btn" id="btnHeroCycleFoil" type="button">✦ 切换镀膜</button>
+      <button class="hero-dock-btn accent only-3d-btn" id="btnHeroAutoShow" type="button">🎬 3D 展示秀</button>
     </div>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="./src/engine/relight-card.js"></script>
+  <script type="module" src="./src/cards/flat-card-2d.js"></script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

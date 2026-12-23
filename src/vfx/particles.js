@@ -48,6 +48,13 @@ const WISH_THEMES = {
     rays: ['#fff6d2', '#ecc158', '#f5f0e2', '#d8a63c', '#ffebb0'],
     glow: 'rgba(244, 206, 106, 0.56)',
   },
+  platinum: {
+    core: '#ffffff',
+    primary: '#dce8fa',
+    secondary: '#98c4f8',
+    rays: ['#ffffff', '#dce8fa', '#a6ccff', '#c4d4ec', '#eef4ff'],
+    glow: 'rgba(182, 212, 248, 0.52)',
+  },
 };
 
 export class StudioFX {
@@ -257,6 +264,9 @@ export class StudioFX {
   _resolveTheme(tier) {
     if (this.stageTheme === 'yugioh' && (tier === 'prism' || tier === 'gold')) {
       return WISH_THEMES.ygo_gold;
+    }
+    if (this.stageTheme === 'vortex') {
+      return WISH_THEMES.platinum;
     }
     return WISH_THEMES[tier] || WISH_THEMES.gold;
   }

@@ -263,6 +263,36 @@ class SoundEngine {
     const f = 1480 + (step % 8) * 95;
     this._tone(f, 0, 0.075, { type: 'sine', gain: 0.024, endFreq: f * 1.18, attack: 0.004 });
   }
+
+  /** Archetype 3 (Slash): Katana unsheathe steel ring -> vacuum breath -> razor slash cut! */
+  playSlashCut() {
+    this._tone(1680, 0, 0.16, { type: 'sine', gain: 0.036, endFreq: 2860 });
+    this._noise(0.14, 0.14, { freq: 6400, sweepTo: 1200, q: 1.6, gain: 0.13 });
+    this._tone(128, 0.15, 0.36, { type: 'sawtooth', gain: 0.08, endFreq: 42 });
+    this._tone(1980, 0.16, 0.42, { type: 'triangle', gain: 0.04, endFreq: 1320 });
+  }
+
+  /** Archetype 4 (Seal Shatter): Crackling fissure -> bright crystalline glass shatter + warm bass */
+  playCrystalShatter() {
+    for (let i = 0; i < 4; i++) {
+      this._tone(1220 + i * 340, i * 0.045, 0.07, { type: 'triangle', gain: 0.028, endFreq: 980 + i * 280 });
+    }
+    this._noise(0.19, 0.28, { freq: 7200, sweepTo: 2200, q: 1.2, gain: 0.11 });
+    this._tone(104, 0.20, 0.48, { type: 'sine', gain: 0.11, endFreq: 46 });
+    [1318.5, 1760, 2349.3, 3135.9].forEach((f, idx) => {
+      this._tone(f, 0.21 + idx * 0.035, 0.44, { type: 'sine', gain: 0.026 });
+    });
+  }
+
+  /** Archetype 5 (Vortex Star Gate): Reverse suction sweep -> silence dip -> starlight implosion pop */
+  playVortexImplode() {
+    this._noise(0, 0.34, { freq: 420, sweepTo: 3200, q: 3.2, gain: 0.065 });
+    this._tone(160, 0, 0.34, { type: 'sine', gain: 0.055, endFreq: 680 });
+    this._tone(96, 0.42, 0.56, { type: 'sine', gain: 0.12, endFreq: 42 });
+    [523.25, 783.99, 1046.5, 1567.98, 2093.0].forEach((f, idx) => {
+      this._tone(f, 0.43 + idx * 0.038, 0.65, { type: 'triangle', gain: 0.036 });
+    });
+  }
 }
 
 export const sound = new SoundEngine();
